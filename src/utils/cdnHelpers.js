@@ -204,11 +204,12 @@ export async function handleLoadFromCdn({
   } catch (error) {
     setCdnLoadingState({ isLoading: false, error: error.message || 'Unexpected error.' });
     setIsLoadingFromCDN(false);
-    currentCdnLoadRef.current = null;
   } finally {
+    // Release the ref only if this load still owns it. useMapLoading shares this ref;
+    // if it took over with a newer URL mid-flight, nulling it here would make that
+    // newer load think it was superseded, drop its map, and leave the spinner on.
     if (currentCdnLoadRef) {
-      printDebug("cdnHelpers.js: finally block, resetting currentCdnLoadRef.current to null");
-      currentCdnLoadRef.current = null;
+      if (currentCdnLoadRef.current === mapUrl) currentCdnLoadRef.current = null;
     } else {
       printDebug('cdnHelpers.js: currentCdnLoadRef is not defined in finally block.');
     }
