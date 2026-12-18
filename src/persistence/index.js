@@ -58,13 +58,16 @@ export function saveModeToLocal(mode) {
   }
 }
 
-export function loadModeFromLocal() {
+// Returns the saved mode if it is valid, otherwise `fallback`.
+// Pass `null` to tell "nothing saved" apart from a saved 'editing' (useMapLoading uses
+// this so a map's own JSON mode can apply when the user has no saved preference).
+export function loadModeFromLocal(fallback = 'editing') {
   try {
     const mode = localStorage.getItem(MODE_STORAGE_KEY);
-    return mode || 'editing'; // default to editing mode
+    return VALID_MODES.includes(mode) ? mode : fallback;
   } catch (e) {
     console.error("loadModeFromLocal failed:", e);
-    return 'editing';
+    return fallback;
   }
 }
 

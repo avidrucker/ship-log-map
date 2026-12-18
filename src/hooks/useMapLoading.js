@@ -100,14 +100,14 @@ export function useMapLoading({
             let forcedMode;
             if (canEditFromQuery) {
               // canedit=true: preserve current/saved on refresh; fallback to JSON
-              const savedMode = (typeof loadModeFromLocal === 'function') ? loadModeFromLocal() : null;
+              const savedMode = (typeof loadModeFromLocal === 'function') ? loadModeFromLocal(null) : null; // null = nothing saved
               forcedMode = savedMode || hydratedData.mode || 'editing';
             } else if (hasQueryParams) {
               // Query params present but *no* canedit=true → read-only
               forcedMode = 'playing';
             } else {
               // No query params → editable link; preserve saved, else honor JSON
-              const savedMode = (typeof loadModeFromLocal === 'function') ? loadModeFromLocal() : null;
+              const savedMode = (typeof loadModeFromLocal === 'function') ? loadModeFromLocal(null) : null; // null = nothing saved
               forcedMode = savedMode || hydratedData.mode || 'editing';
             }
             const hydratedDataWithMode = { ...hydratedData, mode: forcedMode };
@@ -132,7 +132,8 @@ export function useMapLoading({
             // Handle background image loading
             if (typeof hydratedData.bgImage === 'object' && hydratedData.bgImage !== null) {
               let bgImageToSet = { ...hydratedData.bgImage };
-              bgImageToSet.included = !!bgImageToSet.imageUrl;
+              // Honour the author's "Include in Export" flag; a URL alone isn't enough.
+              bgImageToSet.included = !!bgImageToSet.included && !!bgImageToSet.imageUrl;
               printDebug(`useMapLoading: Attempting to load background image ${bgImageToSet.imageUrl ? 'from URL' : 'as empty'} for map ${hydratedData.mapName}`);
               
               if (bgImageToSet.included) {
