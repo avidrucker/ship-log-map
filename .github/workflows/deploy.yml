@@ -21,6 +21,12 @@ jobs:
     - name: Install dependencies
       run: npm install
 
+    - name: Lint
+      run: npm run lint
+
+    - name: Unit tests
+      run: npm test
+
     - name: Inject version into Service Worker
       run: |
         VERSION=$(node -p "require('./package.json').version")
@@ -32,8 +38,8 @@ jobs:
     - name: Install Playwright browser
       run: npx playwright install --with-deps chromium
 
-    - name: Smoke test (app must load without a JS crash)
-      run: npm run e2e:smoke
+    - name: Smoke test + render-churn guard
+      run: npx playwright test e2e/smoke.spec.js e2e/render-churn.spec.js --reporter=list
 
     - name: List built files
       run: |

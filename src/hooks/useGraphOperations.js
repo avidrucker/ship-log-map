@@ -41,7 +41,7 @@ export function useGraphOperations({
   updateNodeInPlace,
   getViewportCenter
 }) {
-  const { nodes, edges, notes, orientation } = graph;
+  const { nodes, orientation } = graph;
   const { selectedNodeIds, nodeSelectionOrder } = selections; // selectedEdgeIds
 
   // Existing operations
