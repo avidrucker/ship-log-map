@@ -7,7 +7,7 @@ on:
 
 jobs:
   build-and-deploy:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # Playwright 1.x here does not support ubuntu-latest (26.04) yet
 
     steps:
     - name: Checkout Code
