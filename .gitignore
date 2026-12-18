@@ -40,3 +40,9 @@ ship-log-map-project.zip
 # Custom Maps
 public/Gaia Yoga/
 public/default_map/
+
+# mutation testing
+.stryker-tmp/
+reports/
+coverage/
+test-results/

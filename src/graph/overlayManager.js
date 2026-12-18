@@ -9,6 +9,7 @@
 
 //// Dependencies (soft): tokens for sizes/offsets //////////////////////////////////
 import { printDebug } from '../utils/debug.js';
+import { setCyFlag, deleteCyFlag } from './cyFlags.js';
 
 let TOKENS = {
   NODE_SIZES: {
@@ -396,8 +397,8 @@ export function attach(cy) {
     try { n.stop(true, true); n.ungrabify(); n.selectify(false); } catch { /* noop */ }
   };
 
-  cy.scratch('_overlayManager_attached', true);
-  cy.scratch('_overlayManager_handlers', { onMoveFree, onPosition, onNodeData, onAddOverlay });
+  setCyFlag(cy, '_overlayManager_attached', true);
+  setCyFlag(cy, '_overlayManager_handlers', { onMoveFree, onPosition, onNodeData, onAddOverlay });
 
   cy.on('free', 'node.entry-parent', onMoveFree);
   cy.on('position', 'node.entry-parent', onPosition);
@@ -416,8 +417,8 @@ export function detach(cy) {
   if (onNodeData)   cy.off('data', 'node.entry-parent', onNodeData);
   if (onAddOverlay) cy.off('add', OVERLAY_ADD_SELECTOR, onAddOverlay);
 
-  cy.removeScratch('_overlayManager_handlers');
-  cy.removeScratch('_overlayManager_attached');
+  deleteCyFlag(cy, '_overlayManager_handlers');
+  deleteCyFlag(cy, '_overlayManager_attached');
 }
 
 
@@ -482,7 +483,7 @@ export function removeAll(cy) {
 
 export function setNoteCountsVisible(cy, visible) {
   if (!cy || cy.destroyed()) return;
-  cy.scratch('_noteCountsHidden', !visible);
+  setCyFlag(cy, '_noteCountsHidden', !visible);
   const sel = `.note-count, .${CLS.NOTE_EDGE}`;
   if (visible) cy.nodes(sel).removeClass('hidden');
   else         cy.nodes(sel).addClass('hidden');

@@ -91,11 +91,18 @@ export function findUniqueId(graph, baseId, excludeId = null) {
 // Remove node and connected edges
 export function removeNodeAndEdges(graph, nodeId) {
   const g = normalizeGraph(graph);
+  const doomed = new Set([nodeId]);
+  const edges = g.edges.filter(e => {
+    const incident = e.source === nodeId || e.target === nodeId;
+    if (incident) doomed.add(e.id || edgeId(e.source, e.target));
+    return !incident;
+  });
   return {
     ...g,
     nodes: g.nodes.filter(n => n.id !== nodeId),
-    edges: g.edges.filter(e => e.source !== nodeId && e.target !== nodeId),
-    notes: Object.fromEntries(Object.entries(g.notes).filter(([k]) => k !== nodeId))
+    edges,
+    // Drop the node's notes and the notes of its removed edges (no orphans).
+    notes: Object.fromEntries(Object.entries(g.notes).filter(([k]) => !doomed.has(k)))
   };
 }
 

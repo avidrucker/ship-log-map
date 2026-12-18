@@ -34,6 +34,7 @@ import {
 import { getCdnBaseUrl } from "../utils/cdnHelpers.js";
 import { loadImageWithFallback, imageCache, getDefaultPlaceholderSvg, ensureDefaultPlaceholderLoaded, onDefaultPlaceholderLoaded } from "../utils/imageLoader.js";
 import { printDebug } from "../utils/debug.js"; // printWarn
+import { setCyFlag } from "./cyFlags.js";
 import { installAppearOnAdd } from '../anim/appear.js';
 import { isSearchInProgress, isCurrentSearchSelection, getCurrentSearchIds } from '../search/searchHighlighter.js';
 import { ensure as ensureOverlays, refreshPositions as refreshOverlayPositions, attach as attachOverlayManager, detach as detachOverlayManager, setNoteCountsVisible } from './overlayManager.js';
@@ -496,7 +497,11 @@ export function syncElements(cy, graph, options = {}) {
   const currentPositions = {};
   cy.nodes().forEach(node => { currentPositions[node.id()] = node.position(); });
 
-  const currentNodes = cy.nodes().filter(n => !n.hasClass('note-count') && !n.hasClass('background-image-node')).map(n => n.id()).sort();
+  // Compare only domain-built nodes. Overlay badges (node/edge note counts, unseen "!")
+  // are added by overlayManager with data.__overlay=true; counting them here made every
+  // sync look structural (full teardown + re-add) whenever an edge had notes or the map
+  // was in playing mode.
+  const currentNodes = cy.nodes().filter(n => !n.data('__overlay') && !n.hasClass('background-image-node')).map(n => n.id()).sort();
   const currentEdges = cy.edges().map(e => e.id()).sort();
   const newNodes = newElements.filter(e => e.group === 'nodes').map(e => e.data.id).sort();
   const newEdges = newElements.filter(e => e.group === 'edges').map(e => e.data.id).sort();
@@ -799,10 +804,10 @@ export function wireEvents(cy, callbacks, mode = 'editing') {
   });
 
   // Drag state -> also flag dragging so updateOverlays() only repositions
-  cy.on('grab free drag', 'node.entry-parent', (evt) => {
+  // grab/free only: 'drag' fires on every mousemove and carries no state change.
+  cy.on('grab free', 'node.entry-parent', (evt) => {
     syncParentStateToChild(evt.target);
-    if (evt.type === 'grab' || evt.type === 'drag') cy.scratch('_overlay_dragging', true);
-    if (evt.type === 'free') cy.scratch('_overlay_dragging', false);
+    setCyFlag(cy, '_overlay_dragging', evt.type === 'grab');
   });
 
   if (mode === 'playing') {

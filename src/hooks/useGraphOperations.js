@@ -19,6 +19,18 @@ import { ACTION_TYPES } from '../appStateReducer';
  * @param {Function} params.getViewportCenter - Function to get viewport center
  * @returns {Object} Graph operation functions
  */
+// Returns `notes` without the given keys; same object if nothing was removed.
+function withoutKeys(notes, keys) {
+  if (!notes) return notes;
+  let changed = false;
+  const out = {};
+  for (const k of Object.keys(notes)) {
+    if (keys.has(k)) changed = true;
+    else out[k] = notes[k];
+  }
+  return changed ? out : notes;
+}
+
 export function useGraphOperations({
   cy,
   dispatch,
@@ -182,9 +194,16 @@ export function useGraphOperations({
     printDebug('🏠 GraphOps: Deleting nodes:', nodeIds);
 
     setGraphData(prev => {
-      const filteredNodes = prev.nodes.filter(n => !nodeIds.includes(n.id));
-      const filteredEdges = prev.edges.filter(e => !nodeIds.includes(e.source) && !nodeIds.includes(e.target));
-      return { ...prev, nodes: filteredNodes, edges: filteredEdges };
+      const doomed = new Set(nodeIds);
+      const filteredNodes = prev.nodes.filter(n => !doomed.has(n.id));
+      const filteredEdges = [];
+      prev.edges.forEach(e => {
+        if (doomed.has(e.source) || doomed.has(e.target)) doomed.add(e.id);
+        else filteredEdges.push(e);
+      });
+      // Drop notes of the deleted nodes and of their connected edges (undo restores them).
+      const notes = withoutKeys(prev.notes, doomed);
+      return { ...prev, nodes: filteredNodes, edges: filteredEdges, notes };
     });
 
     clearCytoscapeSelections();
@@ -197,10 +216,14 @@ export function useGraphOperations({
   const handleDeleteSelectedEdges = useCallback((edgeIds) => {
     printDebug('🏠 GraphOps: Deleting edges by id:', edgeIds);
 
-    setGraphData(prev => ({
-      ...prev,
-      edges: prev.edges.filter(e => !edgeIds.includes(e.id))
-    }));
+    setGraphData(prev => {
+      const doomed = new Set(edgeIds);
+      return {
+        ...prev,
+        edges: prev.edges.filter(e => !doomed.has(e.id)),
+        notes: withoutKeys(prev.notes, doomed)
+      };
+    });
 
     clearCytoscapeSelections();
     dispatch({

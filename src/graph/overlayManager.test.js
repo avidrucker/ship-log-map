@@ -27,6 +27,7 @@ function makeMockCy() {
   return {
     destroyed: () => false,
     scratch(key, val) {
+      if (key === undefined) return scratch; // like Cytoscape: no-arg getter returns the object
       if (val === undefined) return scratch[key];
       scratch[key] = val;
     },
@@ -255,6 +256,7 @@ function makeAnimCy(hasBadge = true, { dragging = false } = {}) {
   const cy = {
     destroyed: () => false,
     scratch: (key, val) => {
+      if (key === undefined) return scratchStore;
       if (val !== undefined) { scratchStore[key] = val; return; }
       return scratchStore[key];
     },
