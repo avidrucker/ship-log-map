@@ -26,10 +26,10 @@ describe('camera', () => {
     expect(loadCameraZoom()).toBe(1);
     expect(loadCameraPosition()).toEqual({ x: 0, y: 0 });
   });
-  test('current behaviour: invalid JSON throws (App calls these while building its initial state)', () => {
-    localStorage.setItem('shipLogCamera', '{not json');
-    expect(() => loadCameraZoom()).toThrow(SyntaxError);
-    expect(() => loadCameraPosition()).toThrow(SyntaxError);
+  test.each(['{not json', 'null', '42', '"text"'])('damaged value %s falls back to the defaults instead of throwing', (v) => {
+    localStorage.setItem('shipLogCamera', v);
+    expect(loadCameraZoom()).toBe(1);
+    expect(loadCameraPosition()).toEqual({ x: 0, y: 0 });
   });
 });
 

@@ -266,6 +266,23 @@ test.describe('loading a map from a URL (?map=)', () => {
   });
 });
 
+test.describe('startup with damaged saved state', () => {
+  // A saved camera that is not a JSON object used to throw while App built its initial
+  // state, leaving the error screen up and no map. Each case must start normally.
+  for (const [label, value] of [
+    ['control: a valid saved camera', JSON.stringify({ zoom: 1.5, position: { x: 10, y: 20 } })],
+    ['invalid JSON in the saved camera', '{not json'],
+    ['the JSON value null as the saved camera', 'null'],
+  ]) {
+    test(`app starts with ${label}`, async ({ page }) => {
+      await page.addInitScript((v) => localStorage.setItem('shipLogCamera', v), value);
+      await page.goto(BASE_URL);
+      await waitForGraph(page);
+      await expect(page.getByText('Something went wrong')).toHaveCount(0);
+    });
+  }
+});
+
 test('no uncaught page errors during a full editing session', async ({ page }) => {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
