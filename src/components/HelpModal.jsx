@@ -1,7 +1,7 @@
 // src/components/HelpModal.jsx
 import React, { useEffect } from 'react';
 import packageJson from '../../package.json';
-import { getCanEditFromQuery, hasAnyQueryParams } from '../utils/mapHelpers.js';
+import { getCanEditFromQuery, hasAnyQueryParams } from '../utils/queryParams.js';
 
 function HelpModal({ isOpen, onClose }) {
   const canEdit = getCanEditFromQuery() || !hasAnyQueryParams();

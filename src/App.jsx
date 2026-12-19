@@ -81,7 +81,7 @@ import { loadOrientationFromLocal, saveOrientationToLocal, loadCompassVisibleFro
 // renameNode moved to useNoteDataMutations hook
 import { printDebug, printWarn } from "./utils/debug.js";
 // import { rotateNodesAndCompass } from './utils/rotation.js';  // REFACTOR STEP 1: Removed rotateCompassOnly - now using graphOps.handleRotateRight
-import { getCanEditFromQuery, hasAnyQueryParams } from "./utils/mapHelpers.js";
+import { getCanEditFromQuery, hasAnyQueryParams } from "./utils/queryParams.js";
 
 // REFACTOR STEP 1: Import graph operations hook
 import { useGraphOperations } from "./hooks/useGraphOperations.js";

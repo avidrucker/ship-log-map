@@ -84,21 +84,3 @@ export function hydrateCoordsIfMissing(graph, defaultGraph) {
     nodes: hydratedNodes
   };
 }
-
-// Check if URL has any query parameters
-export function hasAnyQueryParams() {
-  return window.location.search && window.location.search.length > 1;
-}
-
-// previously getEditingEnabledFromQuery
-export function getCanEditFromQuery() {
-  const urlParams = new URLSearchParams(window.location.search);
-  const canedit = urlParams.get('canedit');
-  return canedit === 'true';
-}
-
-// Get normalized map URL from query parameters
-export function getNormalizedMapUrlFromQuery() {
-  const urlParams = new URLSearchParams(window.location.search);
-  return urlParams.get('map') || '';
-}
