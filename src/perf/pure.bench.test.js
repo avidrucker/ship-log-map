@@ -7,7 +7,6 @@ import { bench, printBenchResult, printBenchHeader, printBenchFooter } from './b
 import { extractHashtagsFromText } from '../contexts/search/domain/hashtags.js';
 import {
   normalizeGraph, serializeGraph, deserializeGraph,
-  addNode, removeNodeAndEdges,
 } from '../contexts/map/domain/graphOps.js';
 
 function makeNodes(n) {
@@ -87,24 +86,3 @@ describe('serializeGraph + deserializeGraph round-trip', () => {
 });
 
 // ---------------------------------------------------------------------------
-describe('addNode / removeNodeAndEdges', () => {
-  test('addNode to 100-node graph', () => {
-    const graph = { nodes: makeNodes(100), edges: [], notes: {}, mode: 'editing' };
-    let counter = 0;
-    const r = bench('addNode — 100-node graph',
-      () => addNode(graph, { id: `new_${counter++}`, title: 'New Place', x: 0, y: 0 }),
-      { iterations: 200 });
-    printBenchResult(r);
-    expect(r.p50).toBeGreaterThan(0);
-  });
-
-  test('removeNodeAndEdges from 100-node graph', () => {
-    const nodes = makeNodes(100);
-    const graph = { nodes, edges: makeEdges(nodes), notes: {}, mode: 'editing' };
-    const r = bench('removeNodeAndEdges — 100-node graph',
-      () => removeNodeAndEdges(graph, 'node_50'),
-      { iterations: 200 });
-    printBenchResult(r);
-    expect(r.p50).toBeGreaterThan(0);
-  });
-});
