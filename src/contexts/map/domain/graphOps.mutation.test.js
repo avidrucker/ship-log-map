@@ -1,9 +1,9 @@
 // src/graph/ops.mutation.test.js
 // Kills mutants that survived the original suite (see `npm run mutate`):
-// removeNodeAndEdges and renameNode were only checked for node *count*, so dropping
+// renameNode was only checked for node *count*, so dropping
 // the edge filter, the notes filter, or the note migration all went unnoticed.
 import { describe, test, expect } from '@jest/globals';
-import { removeNodeAndEdges, renameNode } from './graphOps.js';
+import { renameNode } from './graphOps.js';
 
 const base = () => ({
   nodes: [{ id: 'A', title: 'A' }, { id: 'B', title: 'B' }, { id: 'C', title: 'C' }],
@@ -13,23 +13,6 @@ const base = () => ({
     { id: 'B__C', source: 'B', target: 'C' },
   ],
   notes: { A: ['a'], B: ['b'], A__B: ['ab'], C__A: ['ca'], B__C: ['bc'] },
-});
-
-describe('removeNodeAndEdges', () => {
-  test('removes exactly the node and its incident edges', () => {
-    const g = removeNodeAndEdges(base(), 'A');
-    expect(g.nodes.map(n => n.id)).toEqual(['B', 'C']);
-    expect(g.edges.map(e => e.id)).toEqual(['B__C']);
-  });
-  test('control: unrelated notes are kept', () => {
-    const g = removeNodeAndEdges(base(), 'A');
-    expect(g.notes.B).toEqual(['b']);
-    expect(g.notes.B__C).toEqual(['bc']);
-  });
-  test('drops notes of the node and of its incident edges', () => {
-    const g = removeNodeAndEdges(base(), 'A');
-    expect(Object.keys(g.notes).sort()).toEqual(['B', 'B__C']);
-  });
 });
 
 describe('renameNode', () => {

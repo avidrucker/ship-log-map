@@ -8,6 +8,7 @@ import { loadMapFromCdn } from '../../adapters/cdn/cdnMapLoader';
 import { loadImageWithFallback } from '../../adapters/cdn/imageLoader';
 import { dataUrlOrBlobToWebpDataUrl } from '../../adapters/images/imageProcessing';
 
+import { decideLoadedMode, planBackground } from '../../contexts/map/application/prepareLoadedMap.js';
 /**
  * Custom hook for map loading operations with URL monitoring
  * Delegates actual CDN loading to cdnHelpers.js
@@ -98,19 +99,15 @@ export function useMapLoading({
             // This is the bit that ensures refresh doesn't yank the mode back to the JSON value when canedit=true or there are no params.
             const canEditFromQuery = getCanEditFromQuery();
             const hasQueryParams = hasAnyQueryParams();
-            let forcedMode;
-            if (canEditFromQuery) {
-              // canedit=true: preserve current/saved on refresh; fallback to JSON
-              const savedMode = (typeof loadModeFromLocal === 'function') ? loadModeFromLocal(null) : null; // null = nothing saved
-              forcedMode = savedMode || hydratedData.mode || 'editing';
-            } else if (hasQueryParams) {
-              // Query params present but *no* canedit=true → read-only
-              forcedMode = 'playing';
-            } else {
-              // No query params → editable link; preserve saved, else honor JSON
-              const savedMode = (typeof loadModeFromLocal === 'function') ? loadModeFromLocal(null) : null; // null = nothing saved
-              forcedMode = savedMode || hydratedData.mode || 'editing';
-            }
+            // canedit=true or no query params → editable: preserve the saved mode on refresh,
+            // else honour the JSON; query params without canedit → read-only.
+            const savedMode = (typeof loadModeFromLocal === 'function') ? loadModeFromLocal(null) : null; // null = nothing saved
+            const forcedMode = decideLoadedMode('url', {
+              mapMode: hydratedData.mode,
+              canEdit: canEditFromQuery || !hasQueryParams,
+              savedMode,
+            });
+            
             const hydratedDataWithMode = { ...hydratedData, mode: forcedMode };
             setGraphData(hydratedDataWithMode);
             dispatchAppState({ type: ACTION_TYPES.SET_MODE, payload: { mode: forcedMode } });
@@ -132,34 +129,25 @@ export function useMapLoading({
             
             // Handle background image loading
             if (typeof hydratedData.bgImage === 'object' && hydratedData.bgImage !== null) {
-              let bgImageToSet = { ...hydratedData.bgImage };
-              // Honour the author's "Include in Export" flag; a URL alone isn't enough.
-              bgImageToSet.included = !!bgImageToSet.included && !!bgImageToSet.imageUrl;
-              printDebug(`useMapLoading: Attempting to load background image ${bgImageToSet.imageUrl ? 'from URL' : 'as empty'} for map ${hydratedData.mapName}`);
-              
-              if (bgImageToSet.included) {
+              const plan = planBackground('url', hydratedData.bgImage);
+              let bgImageToSet = plan.kind === 'set' ? plan.bgImage : null;
+              printDebug(`🖼️ URL LOAD: BG plan for ${hydratedData.mapName}:`, plan.kind, plan.fileName || '');
+              if (plan.kind === 'load') {
                 try {
-                  printDebug("!!! URL CHANGE: Attempting to load BG image:", bgImageToSet.imageUrl);
-                  
                   // ⬇️ fullSize=true (do not cache, no thumb)
                   const rawDataUrl = await loadImageWithFallback(
-                    bgImageToSet.imageUrl,
+                    plan.fileName,
                     hydratedData.mapName,
                     hydratedData.cdnBaseUrl || cdnBaseUrl,
                     { fullSize: true }
                   );
-
                   // ⬇️ convert heavy PNG/JPEG to WebP, clamp size to 2048px
                   const webpDataUrl = await dataUrlOrBlobToWebpDataUrl(rawDataUrl, 2048, 0.82);
-
-                  bgImageToSet = { ...bgImageToSet, imageUrl: webpDataUrl, included: true };
-                  printDebug("URL CHANGE: Loaded BG image dataUrl:", webpDataUrl);
+                  bgImageToSet = plan.loaded(webpDataUrl);
                 } catch {
-                  printDebug("URL CHANGE: Failed to load BG image, setting to empty");
-                  bgImageToSet = { ...bgImageToSet, imageUrl: "", included: false };
+                  printDebug("❌ URL LOAD: Failed to load BG image");
+                  bgImageToSet = plan.failed();
                 }
-              } else {
-                printDebug('useMapLoading: No background image URL provided, skipping load.');
               }
               setBgImage(bgImageToSet);
               dispatchAppState({ type: ACTION_TYPES.SET_BG_IMAGE, payload: { bgImage: bgImageToSet } });
