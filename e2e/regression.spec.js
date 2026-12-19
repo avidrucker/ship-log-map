@@ -122,6 +122,26 @@ test.describe('editing mode', () => {
     }
   });
 
+  test('resizing detaches the entry for the transition and re-attaches it afterwards', async ({ page }) => {
+    // KNOWN BUG (on main since the drag guard was added): the second click of a double-click
+    // fires 'grab' -> ... -> 'dbltap' -> 'free', so dbltap runs while the _overlay_dragging
+    // flag is still true and startNodeResizeAnimation returns early. Sizes still change, but
+    // the 60fps detach/re-attach never happens. Remove test.fail() when that is fixed.
+    test.fail();
+    // The 60fps resize trick: overlays.startNodeResizeAnimation moves Alpha__entry out of
+    // its compound parent while the CSS transition runs; endNodeResizeAnimation puts it back.
+    // If the overlays module fails to load, sizes still change but this never happens.
+    const entryState = () => page.evaluate(() => {
+      const e = document.getElementById('cy')._cy.getElementById('Alpha__entry');
+      return { parent: e.parent().id() || null, animating: e.hasClass('resize-animating') };
+    });
+    await page.waitForTimeout(500); // the overlays module loads asynchronously after mount
+    expect(await entryState()).toEqual({ parent: 'Alpha', animating: false });
+    await dblclickEl(page, 'Alpha');
+    await expect.poll(entryState, { intervals: [10, 20, 20, 50] }).toEqual({ parent: null, animating: true });
+    await expect.poll(entryState, { timeout: 3000 }).toEqual({ parent: 'Alpha', animating: false });
+  });
+
   test('double-click on an edge cycles forward → backward → bidirectional → forward', async ({ page }) => {
     const dir = () => stored(page).then(st => st.edges.find(e => e.id === 'Alpha__Beta').direction);
     for (const expected of ['backward', 'bidirectional', 'forward']) {
