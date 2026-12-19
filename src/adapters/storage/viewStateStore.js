@@ -9,16 +9,28 @@ const NOTE_COUNT_OVERLAY_KEY = 'shipLogNoteCountOverlay';
 const LAST_LOADED_MAP_URL_KEY = 'shipLogLastLoadedMapUrl';
 const imageListHashKey = (mapName) => `shipLog:imageListHash:${mapName || 'default'}`;
 
-/** Saved camera zoom, or 1. Throws if the stored value is not valid JSON (as before). */
-export function loadCameraZoom() {
-  const saved = localStorage.getItem(CAMERA_KEY);
-  return saved ? JSON.parse(saved).zoom || 1 : 1;
+// The saved camera as an object, or null when missing, not JSON, or not an object.
+// (A damaged value used to throw here while App built its initial state, which left
+// the app on its error screen.)
+function readSavedCamera() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(CAMERA_KEY));
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
 }
 
-/** Saved camera pan position, or {x:0,y:0}. Throws on invalid JSON (as before). */
+/** Saved camera zoom, or 1 when nothing usable is stored. */
+export function loadCameraZoom() {
+  const saved = readSavedCamera();
+  return saved ? saved.zoom || 1 : 1;
+}
+
+/** Saved camera pan position, or {x:0,y:0} when nothing usable is stored. */
 export function loadCameraPosition() {
-  const saved = localStorage.getItem(CAMERA_KEY);
-  return saved ? JSON.parse(saved).position || { x: 0, y: 0 } : { x: 0, y: 0 };
+  const saved = readSavedCamera();
+  return saved ? saved.position || { x: 0, y: 0 } : { x: 0, y: 0 };
 }
 
 /** Save the camera. Does not catch storage errors; the caller does. */
