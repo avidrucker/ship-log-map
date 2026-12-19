@@ -121,13 +121,16 @@ import MobileSearchButton from './search/MobileSearchButton.jsx';
 
 import useVisited from './hooks/useVisited.js';
 import { useLocalPersistence } from './hooks/useLocalPersistence.js';
+import { useNodeResizeAnimation } from './hooks/useNodeResizeAnimation.js';
+import { useGraphInteractions } from './hooks/useGraphInteractions.js';
+import { buildDebugSnapshot } from './debug/debugSnapshot.js';
 import { useImageCacheWarmup } from './hooks/useImageCacheWarmup.js';
 import { makeVisitedLookup } from '../contexts/exploration/domain/visitedLookup.js';
 
 import HelpModal from "./components/HelpModal.jsx";
 
 import { getNotesForTarget, hasContent, createGetNodeNotes, createGetEdgeNotes } from '../contexts/map/domain/notes.js';
-import { nextNodeSize, nextEdgeDirection } from '../contexts/map/domain/mapEdits.js';
+import { nextEdgeDirection } from '../contexts/map/domain/mapEdits.js';
 
 function App() {
   
@@ -135,19 +138,8 @@ function App() {
   const canEdit = getCanEditFromQuery() || !hasAnyQueryParams();
 
   const fileInputRef = useRef(null);
-  // Cached overlayManager module — populated on mount so resize animations are
-  // ready on the first double-click without an async await in the hot path.
-  const overlayManagerRef = useRef(null);
-  useEffect(() => {
-    import('../adapters/cytoscape/overlays.js').then(m => { overlayManagerRef.current = m; });
-  }, []);
-  // Per-node resize timer map: nodeId → timerId. Allows cancelling an in-flight
-  // re-attach if the user double-clicks the same node again before the timer fires.
-  const resizeTimersRef = useRef(new Map());
   // Ref to track current CDN loading operation
   const currentCdnLoadRef = useRef(null);
-  // Suppress "empty selection" close while we're switching/opening a target
-  const suppressEmptyCloseRef = useRef(false);
   const graphDataNodesRef = useRef([]);
 
   // Use the Cytoscape instance management hook
@@ -596,86 +588,8 @@ function App() {
 
   // Debug modal open/close now via modalOps
 
-  const handleEdgeSelectionChange = useCallback((edgeIds) => {
-    printDebug('🏠 App: Edge selection changed:', edgeIds);
-    dispatchAppState({
-      type: ACTION_TYPES.SET_EDGE_SELECTION,
-      payload: { edgeIds }
-    });
 
-    // In playing mode, close note viewer if no edges are selected
-    if (mode === 'playing' && edgeIds.length === 0 && noteViewingTarget) {
-      handleCloseNoteViewing();
-    }
-  }, [mode, noteViewingTarget, handleCloseNoteViewing]);
-
-  const handleNodeSelectionChange = useCallback((nodeIds) => {
-    printDebug('🏠 App: Node selection changed to:', nodeIds);
-
-    // -------- selection bookkeeping (unchanged semantics) --------
-    const newSelectionOrder = [...nodeSelectionOrder];
-    const filteredOrder = newSelectionOrder.filter(id => nodeIds.includes(id));
-    const newNodes = nodeIds.filter(id => !newSelectionOrder.includes(id));
-    const updatedOrder = [...filteredOrder, ...newNodes];
-
-    dispatchAppState({
-      type: ACTION_TYPES.SET_NODE_SELECTION,
-      payload: { nodeIds, selectionOrder: updatedOrder }
-    });
-
-    // Clear guards when we have a selection
-    if (nodeIds.length > 0) {
-      suppressEmptyCloseRef.current = false;
-    }
-  }, [nodeSelectionOrder, dispatchAppState]);
-
-  const handleNodeDoubleClick = useCallback((nodeId) => {
-    printDebug('🏠 App: Node double-clicked:', nodeId);
-
-    const node = graphData.nodes.find(n => n.id === nodeId);
-    if (!node) return;
-
-    const nextSize = nextNodeSize(node.size);
-
-    // Detach note-count badge from compound parent before the size data changes.
-    // While detached it is a standalone node, so its font-size/text-margin-y CSS
-    // transition does not dirty the compound-bounds cache each frame → 60fps.
-    // Re-attach after the 300ms transition + a small buffer.
-    const cy = getCytoscapeInstance();
-    const om = overlayManagerRef.current;
-    const t0 = performance.now();
-
-    // Cancel any in-flight re-attach timer for this node before starting a new animation.
-    const existingTimer = resizeTimersRef.current.get(nodeId);
-    if (existingTimer !== undefined) {
-      clearTimeout(existingTimer);
-      resizeTimersRef.current.delete(nodeId);
-      // If we interrupted a detached badge, re-attach it immediately before detaching again.
-      if (cy && om && !cy.destroyed()) om.endNodeResizeAnimation(cy, nodeId);
-    }
-
-    if (cy && om) om.startNodeResizeAnimation(cy, nodeId, nextSize);
-
-    graphOps.handleNodeSizeChange(nodeId, nextSize);
-    if (DEV_MODE) {
-      console.info('[RESIZE] handleNodeSizeChange took', Math.round(performance.now() - t0), 'ms');
-    }
-
-    if (cy && om) {
-      // Drive timeout from the same token as the CSS transition-duration so they
-      // can never silently drift apart. +60ms = one extra frame of buffer.
-      const timerId = setTimeout(() => {
-        resizeTimersRef.current.delete(nodeId);
-        if (!cy.destroyed()) {
-          om.endNodeResizeAnimation(cy, nodeId);
-          if (DEV_MODE) {
-            console.info('[RESIZE] endNodeResizeAnimation fired at', Math.round(performance.now() - t0), 'ms after dblclick');
-          }
-        }
-      }, RESIZE_TRANSITION_MS + 60);
-      resizeTimersRef.current.set(nodeId, timerId);
-    }
-  }, [graphData.nodes, graphOps, getCytoscapeInstance]);
+  const handleNodeDoubleClick = useNodeResizeAnimation({ nodes: graphData.nodes, graphOps, getCytoscapeInstance });
 
   const handleEdgeDoubleClick = useCallback((edgeId) => {
     printDebug('🏠 App: Edge double-clicked:', edgeId);
@@ -745,87 +659,14 @@ function App() {
     dispatchAppState({ type: ACTION_TYPES.CLOSE_NOTE_EDITING });
   }, [restoreOriginalCamera, hasOriginalCamera]);
 
-  const handleModeToggle = useCallback(() => {
-    const newMode = mode === 'editing' ? 'playing' : 'editing';
-    dispatchAppState({
-      type: ACTION_TYPES.SET_MODE,
-      payload: { mode: newMode }
-    });
-    
-    // Clear selections when switching modes
-    clearCytoscapeSelections();
-    dispatchAppState({ type: ACTION_TYPES.CLEAR_ALL_SELECTIONS });
-    
-    // Close any open modals
-    if (noteEditingTarget) {
-      handleCloseNoteEditing();
-    }
-    if (noteViewingTarget) {
-      handleCloseNoteViewing();
-    }
-  }, [mode, noteEditingTarget, noteViewingTarget, clearCytoscapeSelections, handleCloseNoteEditing, handleCloseNoteViewing]);
-
-  const handleNodeClick = useCallback((nodeId) => {
-    printDebug('👆 node tap:', { nodeId, mode, noteViewingTarget });
-    if (mode !== 'playing') return;
-
-    // Click same node → close (zoom-out)
-    if (noteViewingTarget === nodeId) {
-      printDebug('🔻 same-node clicked -> toggle close');
-      // Explicit close — clear all state-machine guards so close() restores camera.
-      noteViewingState.forceReset();
-      suppressEmptyCloseRef.current = true;
-      
-      // Close viewer (this will restore camera immediately)
-      handleCloseNoteViewing();
-      // Explicitly clear selection so the node is truly deselected
-      dispatchAppState({ type: ACTION_TYPES.CLEAR_ALL_SELECTIONS });
-      clearCytoscapeSelections();
-      // Release the guard on next tick
-      setTimeout(() => { suppressEmptyCloseRef.current = false; }, 0);
-      return;
-    } else {
-      printDebug('🔺 different node clicked -> open/switch');
-    }
-
-    // Open OR switch always goes through handleStartNoteViewing.
-    handleStartNoteViewing(nodeId, 'node');
-  }, [mode, noteViewingTarget, noteViewingState, handleStartNoteViewing, handleCloseNoteViewing, clearCytoscapeSelections]);
-      
-  const handleEdgeClick = useCallback((edgeId) => {
-    if (mode === 'playing') {
-      // In playing mode, clicking an edge opens the note viewer
-      handleStartNoteViewing(edgeId, "edge");
-    }
-    // In editing mode, clicking does nothing (selection is handled by Cytoscape)
-  }, [mode, handleStartNoteViewing]);
-
-  const handleBackgroundClick = useCallback(() => {
-    // Set guard to prevent handleNodeSelectionChange from also closing
-    suppressEmptyCloseRef.current = true;
-
-    // Clear all selections first
-    dispatchAppState({ type: ACTION_TYPES.CLEAR_ALL_SELECTIONS });
-    clearCytoscapeSelections();
-    
-    // Close note editing modal if open
-    if (noteEditingTarget) {
-      handleCloseNoteEditing();
-    }
-    // Close note viewing modal if open
-    else if (noteViewingTarget) {
-      handleCloseNoteViewing();
-    }
-    // Only restore camera if no modals are open (modals handle their own camera restoration)
-    else if (mode === 'playing' && ZOOM_TO_SELECTION && hasOriginalCamera()) {
-      restoreOriginalCamera(true);
-    }
-
-    // Clear the guard after a short delay to allow future empty selection closes
-    setTimeout(() => {
-      suppressEmptyCloseRef.current = false;
-    }, 100);
-  }, [mode, noteEditingTarget, noteViewingTarget, handleCloseNoteEditing, handleCloseNoteViewing, clearCytoscapeSelections, hasOriginalCamera, restoreOriginalCamera]);
+  const {
+    handleEdgeSelectionChange, handleNodeSelectionChange, handleModeToggle,
+    handleNodeClick, handleEdgeClick, handleBackgroundClick,
+  } = useGraphInteractions({
+    mode, dispatchAppState, nodeSelectionOrder, noteViewingTarget, noteEditingTarget,
+    noteViewingState, handleStartNoteViewing, handleCloseNoteViewing, handleCloseNoteEditing,
+    clearCytoscapeSelections, hasOriginalCamera, restoreOriginalCamera,
+  });
 
   const areNodesConnected = useCallback((sourceId, targetId) => {
     return graphData.edges.some(e =>
@@ -865,53 +706,12 @@ function App() {
   });
 
   // Prepare debug data for debug modal
-  const getDebugData = useCallback(() => {
-    const positions = exportNodePositions();
-    const updatedNodes = positions.length
-      ? positions.map(pos => ({
-          ...graphData.nodes.find(n => n.id === pos.id),
-          x: pos.x, y: pos.y
-        }))
-      : graphData.nodes;
-
-    return {
-      timestamp: new Date().toISOString(),
-      nodes: updatedNodes,
-      edges: graphData.edges,
-      notes: graphData.notes,
-      mode,
-      camera: {
-        zoom: zoomLevel,
-        position: cameraPosition
-      },
-      selections: {
-        nodes: {
-          ids: selectedNodeIds,
-          order: nodeSelectionOrder
-        },
-        edges: {
-          ids: selectedEdgeIds
-        }
-      },
-      ui: {
-        shouldFitOnNextRender,
-        loadError,
-        noteEditingTarget,
-        noteEditingType,
-        noteViewingTarget,
-        debugModalOpen
-      },
-      undo: {
-        canUndo: !!lastUndoState,
-        lastGraphState: lastUndoState
-      },
-      features: {
-        ZOOM_TO_SELECTION,
-        DEBUG_LOGGING,
-        DEV_MODE
-      }
-    };
-  }, [
+  const getDebugData = useCallback(() => buildDebugSnapshot({
+    positions: exportNodePositions(), graphData, mode, zoomLevel, cameraPosition,
+    selectedNodeIds, nodeSelectionOrder, selectedEdgeIds, shouldFitOnNextRender,
+    loadError, noteEditingTarget, noteEditingType, noteViewingTarget, debugModalOpen,
+    lastUndoState,
+  }), [
     exportNodePositions, graphData, mode, zoomLevel, cameraPosition, 
     selectedNodeIds, nodeSelectionOrder, selectedEdgeIds, shouldFitOnNextRender, 
     loadError, noteEditingTarget, noteEditingType, noteViewingTarget, debugModalOpen,

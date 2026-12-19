@@ -138,11 +138,19 @@ export function wireEvents(cy, callbacks, mode = 'editing') {
     handleEdgeSelect();
   });
 
-  // Drag state -> also flag dragging so updateOverlays() only repositions
-  // grab/free only: 'drag' fires on every mousemove and carries no state change.
+  // Drag state -> also flag dragging so updateOverlays() only repositions.
+  // The flag means "a node is actually being moved", so it is set by the first 'drag'
+  // (movement), not by 'grab' (mouse down): each click of a double-click is a grab/free
+  // pair, and dbltap fires between them — with the flag set on grab, the resize
+  // animation (startNodeResizeAnimation) always skipped itself.
   cy.on('grab free', 'node.entry-parent', (evt) => {
     syncParentStateToChild(evt.target);
-    setCyFlag(cy, '_overlay_dragging', evt.type === 'grab');
+    if (evt.type === 'free') setCyFlag(cy, '_overlay_dragging', false);
+  });
+  // Runs per mousemove while dragging; setCyFlag only writes when the value changes and
+  // never restyles (see cyFlags.js).
+  cy.on('drag', 'node.entry-parent', () => {
+    setCyFlag(cy, '_overlay_dragging', true);
   });
 
   if (mode === 'playing') {

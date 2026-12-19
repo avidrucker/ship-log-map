@@ -17,6 +17,7 @@ import { printDebug } from '../../shared/debug.js';
 import { loadImageWithFallback } from './imageLoader.js';
 import { dataUrlOrBlobToWebpDataUrl } from '../images/imageProcessing.js';
 
+import { decideLoadedMode, planBackground } from '../../contexts/map/application/prepareLoadedMap.js';
 // Helper to get map URL from query parameters
 export function getMapUrlFromQuery() {
   const urlParams = new URLSearchParams(window.location.search);
@@ -113,23 +114,19 @@ export async function handleLoadFromCdn({
       const hasQuery = !!(search && search.length > 1);
       const params = new URLSearchParams(search);
       const canEdit = (params.get('canedit') === 'true') || !hasQuery;
-      const effectiveMode = canEdit ? (typeof g1.mode === 'string' ? g1.mode : 'editing') : 'playing';
+      const effectiveMode = decideLoadedMode('cdn', { mapMode: g1.mode, canEdit });
       const g2WithMode = { ...g2, mode: effectiveMode };
       setGraphData(g2WithMode);
 
     // 🖼️ Background image: honor JSON + default filename
     try {
-      const b = g1.bgImage;
-      if (b && typeof b === 'object' && b.included) {
-        const fileName =
-          (typeof b.imageUrl === 'string' && b.imageUrl.trim() !== '')
-            ? b.imageUrl.trim()
-            : 'underlay.png'; // default fallback name
-        console.debug('🖼️ [CDN] Attempting BG load:', { fileName, mapName: g1.mapName, cdnBaseUrl: g1.cdnBaseUrl || cdnBaseUrl });
-        
+      const plan = planBackground('cdn', g1.bgImage);
+      if (plan.kind === 'load') {
+        console.debug('🖼️ [CDN] Attempting BG load:', { fileName: plan.fileName, mapName: g1.mapName, cdnBaseUrl: g1.cdnBaseUrl || cdnBaseUrl });
+
         // ⬇️ fullSize=true (do not cache, no thumb)
         const rawDataUrl = await loadImageWithFallback(
-          fileName,
+          plan.fileName,
           g1.mapName,
           g1.cdnBaseUrl || cdnBaseUrl,
           { fullSize: true }
@@ -139,22 +136,10 @@ export async function handleLoadFromCdn({
         const webpDataUrl = await dataUrlOrBlobToWebpDataUrl(rawDataUrl, 2048, 0.82);
 
         // Safely set into the BG state (preserve authored transforms)
-        setBgImage?.({
-          imageUrl: webpDataUrl,         // store compact WebP
-          included: true,
-          x: Number.isFinite(b.x) ? b.x : 0,
-          y: Number.isFinite(b.y) ? b.y : 0,
-          scale: Number.isFinite(b.scale) ? b.scale : 100,
-          opacity: Number.isFinite(b.opacity) ? b.opacity : 100,
-          visible: (typeof b.visible === 'boolean') ? b.visible : true
-        });
+        setBgImage?.(plan.loaded(webpDataUrl));
       } else {
         // Explicitly off
-        printDebug("🖼️ [CDN] No BG image to load from CDN data");
-        setBgImage?.({
-          imageUrl: "",
-          x: 0, y: 0, scale: 100, opacity: 100, visible: false, included: false
-        });
+        setBgImage?.(plan.bgImage);
       }
     } catch (e) {
       printDebug('🛑 [CDN] BG image failed to load:', e);
