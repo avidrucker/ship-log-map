@@ -5,7 +5,7 @@ import {
   addNode, removeNodeAndEdges, renameNode,
   connectNodes, disconnectNodes, setNodeMeta,
   setEdgeMeta, serializeGraph, deserializeGraph, edgeId
-} from "./ops.js";
+} from "./graphOps.js";
 
 describe("graph ops", () => {
   const blank = { nodes: [], edges: [], notes: {} };

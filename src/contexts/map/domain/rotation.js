@@ -1,5 +1,5 @@
 // src/utils/rotation.js
-import { printDebug } from '../utils/debug.js';
+import { printDebug } from '../../../utils/debug.js';
 
 /**
  * Rotation Utilities (graph + compass)

@@ -8,7 +8,7 @@ import {
   validateEdge, 
   validateRumorMap, 
   parseAndValidateRumorMap 
-} from './rumorMapValidation.js';
+} from './mapValidation.js';
 
 describe('validateNode', () => {
   test('should validate a correct node', () => {

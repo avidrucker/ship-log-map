@@ -22,7 +22,7 @@
 
 import cytoscape from "cytoscape";
 import cytoscapeStyles from "../cytoscapeStyles.js";
-import { deserializeGraph } from "./ops.js";
+import { deserializeGraph } from "../contexts/map/domain/graphOps.js";
 import { TEST_ICON_SVG } from "../constants/testAssets.js";
 import { GRAYSCALE_IMAGES } from "../config/features.js";
 import { 

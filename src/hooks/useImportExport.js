@@ -1,7 +1,7 @@
 // src/hooks/useImportExport.js
 import { useCallback } from 'react';
-import { loadAndValidateRumorMapFromFile } from '../rumorMapValidation';
-import { serializeGraph } from '../graph/ops.js';
+import { loadAndValidateRumorMapFromFile } from '../contexts/map/domain/mapValidation';
+import { serializeGraph } from '../contexts/map/domain/graphOps.js';
 import { dataUrlOrBlobToWebpDataUrl } from '../utils/imageUtils.js';
 import { loadImageWithFallback } from '../utils/imageLoader.js';
 import { ACTION_TYPES } from '../appStateReducer.js';

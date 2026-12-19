@@ -1,8 +1,8 @@
 // src/hooks/useMapLoading.js
 
 import { useEffect, useRef } from 'react';
-import { normalizeGraphData, hydrateCoordsIfMissing } from '../utils/mapHelpers';
-import { hasAnyQueryParams, getCanEditFromQuery } from '../utils/queryParams';
+import { normalizeGraphData, hydrateCoordsIfMissing } from '../contexts/map/domain/mapNormalization';
+import { hasAnyQueryParams, getCanEditFromQuery } from '../adapters/browser/queryParams';
 import { printDebug } from '../utils/debug';
 import { loadMapFromCdn } from '../utils/cdnHelpers';
 import { loadImageWithFallback } from '../utils/imageLoader';

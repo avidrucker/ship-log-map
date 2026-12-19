@@ -50,7 +50,7 @@
 
 import React, { useState, useEffect, useCallback, useRef, useReducer, useMemo, Suspense } from "react";
 const CytoscapeGraph = React.lazy(() => import("./components/CytoscapeGraph.jsx"));
-import defaultShipLogData from "./default_ship_log.json";
+import defaultShipLogData from "./contexts/map/domain/defaultMap.json";
 import GraphControls from "./components/GraphControls.jsx";
 import UniversalControls from "./components/UniversalControls.jsx";
 import NoteEditorModal from "./components/NoteEditorModal.jsx";
@@ -71,8 +71,8 @@ import BgImageModal from "./components/BgImageModal.jsx";
 import { useBgImageState } from "./bg/useBgImageState";
 // import { loadImageWithFallback } from "./utils/imageLoader.js";
 // import { dataUrlOrBlobToWebpDataUrl } from "./utils/imageUtils.js"
-// import { serializeGraph } from "./graph/ops.js";
-import { normalizeGraphData, hydrateCoordsIfMissing } from "./utils/mapHelpers.js";
+// import { serializeGraph } from "./contexts/map/domain/graphOps.js";
+import { normalizeGraphData, hydrateCoordsIfMissing } from "./contexts/map/domain/mapNormalization.js";
 
 // 🚀 New imports: centralized persistence + edge id helper
 import { saveToLocal, loadFromLocal, saveModeToLocal, loadModeFromLocal, saveUndoStateToLocal, loadUndoStateFromLocal, saveMapNameToLocal, loadMapNameFromLocal, loadUniversalMenuCollapsed, loadGraphControlsCollapsed, loadCameraInfoCollapsed, saveUniversalMenuCollapsed, saveGraphControlsCollapsed, saveCameraInfoCollapsed } from "./persistence/index.js";
@@ -80,8 +80,8 @@ import { saveToLocal, loadFromLocal, saveModeToLocal, loadModeFromLocal, saveUnd
 import { loadOrientationFromLocal, saveOrientationToLocal, loadCompassVisibleFromLocal, saveCompassVisibleToLocal } from './persistence/index.js';
 // renameNode moved to useNoteDataMutations hook
 import { printDebug, printWarn } from "./utils/debug.js";
-// import { rotateNodesAndCompass } from './utils/rotation.js';  // REFACTOR STEP 1: Removed rotateCompassOnly - now using graphOps.handleRotateRight
-import { getCanEditFromQuery, hasAnyQueryParams } from "./utils/queryParams.js";
+// import { rotateNodesAndCompass } from './contexts/map/domain/rotation.js';  // REFACTOR STEP 1: Removed rotateCompassOnly - now using graphOps.handleRotateRight
+import { getCanEditFromQuery, hasAnyQueryParams } from "./adapters/browser/queryParams.js";
 
 // REFACTOR STEP 1: Import graph operations hook
 import { useGraphOperations } from "./hooks/useGraphOperations.js";
@@ -118,7 +118,7 @@ import HelpModal from "./components/HelpModal.jsx";
 
 import { cacheGraphImages } from './swRegistration';
 
-import { getNotesForTarget, hasContent } from './utils/notes.js';
+import { getNotesForTarget, hasContent } from './contexts/map/domain/notes.js';
 
 function uniqueSorted(arr) {
   return Array.from(new Set(arr)).sort();

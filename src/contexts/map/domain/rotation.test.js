@@ -5,7 +5,7 @@
 
 import { describe, test, expect } from '@jest/globals';
 import { rotateNodes90Clockwise } from './rotation.js';
-import { appStateReducer, ACTION_TYPES, initialAppState } from '../appStateReducer.js';
+import { appStateReducer, ACTION_TYPES, initialAppState } from '../../../appStateReducer.js';
 
 function makeNode(id, x, y) { return { id, title: id, x, y, size: 'regular', color: 'gray' }; }
 

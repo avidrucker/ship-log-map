@@ -5,8 +5,8 @@
   "coverageAnalysis": "perTest",
   "mutate": [
     "src/appStateReducer.js",
-    "src/rumorMapValidation.js",
-    "src/graph/ops.js",
+    "src/contexts/map/domain/mapValidation.js",
+    "src/contexts/map/domain/graphOps.js",
     "src/graph/overlayManager.js",
     "src/hooks/useUndo.js",
     "src/hooks/useVisited.js",
@@ -15,7 +15,7 @@
     "src/hooks/useCamera.js",
     "src/search/hashtagUtils.js",
     "src/search/useHashtagIndex.js",
-    "src/utils/rotation.js",
+    "src/contexts/map/domain/rotation.js",
     "src/utils/cdnHelpers.js",
     "src/utils/visitedStore.js",
     "src/persistence/index.js"

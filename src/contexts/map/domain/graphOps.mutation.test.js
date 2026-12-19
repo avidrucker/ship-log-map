@@ -3,7 +3,7 @@
 // removeNodeAndEdges and renameNode were only checked for node *count*, so dropping
 // the edge filter, the notes filter, or the note migration all went unnoticed.
 import { describe, test, expect } from '@jest/globals';
-import { removeNodeAndEdges, renameNode } from './ops.js';
+import { removeNodeAndEdges, renameNode } from './graphOps.js';
 
 const base = () => ({
   nodes: [{ id: 'A', title: 'A' }, { id: 'B', title: 'B' }, { id: 'C', title: 'C' }],

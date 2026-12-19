@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { renameNode } from '../graph/ops.js';
+import { renameNode } from '../contexts/map/domain/graphOps.js';
 import { printDebug } from '../utils/debug.js';
 import { ACTION_TYPES } from '../appStateReducer.js';
 

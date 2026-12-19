@@ -1,8 +1,8 @@
 // src/hooks/useGraphOperations.js
 import { useCallback } from 'react';
-import { incrementOrientationBy90 } from '../utils/rotation';
-import { rotateNodesAndCompass } from '../utils/rotation.js';
-import { edgeId } from '../graph/ops.js';
+import { incrementOrientationBy90 } from '../contexts/map/domain/rotation';
+import { rotateNodesAndCompass } from '../contexts/map/domain/rotation.js';
+import { edgeId } from '../contexts/map/domain/graphOps.js';
 import { printDebug } from '../utils/debug.js';
 import { ACTION_TYPES } from '../appStateReducer';
 

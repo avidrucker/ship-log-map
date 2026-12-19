@@ -10,14 +10,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { buildElementsFromDomain } from './graph/cyAdapter.js';
 import cytoscapeStyles from './cytoscapeStyles.js';
-import { normalizeGraphData, hydrateCoordsIfMissing } from './utils/mapHelpers.js';
-import { getNotesForTarget, hasContent } from './utils/notes.js';
+import { normalizeGraphData, hydrateCoordsIfMissing } from './contexts/map/domain/mapNormalization.js';
+import { getNotesForTarget, hasContent } from './contexts/map/domain/notes.js';
 import { makeVisitedLookup } from './utils/visitedLookup.js';
 import { bgCssTransform } from './bg/math.js';
 import { generateImageFilename, generateImagePath, getNodeImageUrl } from './utils/imageUtils.js';
-import { serializeGraph, deserializeGraph } from './graph/ops.js';
-import { validateRumorMap } from './rumorMapValidation.js';
-import defaultShipLogData from './default_ship_log.json';
+import { serializeGraph, deserializeGraph } from './contexts/map/domain/graphOps.js';
+import { validateRumorMap } from './contexts/map/domain/mapValidation.js';
+import defaultShipLogData from './contexts/map/domain/defaultMap.json';
 
 const GOLDEN = path.resolve('test-support/golden/characterization.json');
 

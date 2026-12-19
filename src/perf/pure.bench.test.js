@@ -8,7 +8,7 @@ import { extractHashtagsFromText } from '../search/hashtagUtils.js';
 import {
   normalizeGraph, serializeGraph, deserializeGraph,
   addNode, removeNodeAndEdges,
-} from '../graph/ops.js';
+} from '../contexts/map/domain/graphOps.js';
 
 function makeNodes(n) {
   return Array.from({ length: n }, (_, i) => ({

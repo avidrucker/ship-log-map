@@ -28,6 +28,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Architecture rules (domain stays framework-free)
+        run: node scripts/check-architecture.mjs
+
       - name: Unit tests
         run: npm test
 
