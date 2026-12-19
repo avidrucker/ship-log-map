@@ -4,6 +4,7 @@
 //                         localStorage, sessionStorage, fetch), no imports of adapters/ or ui/
 //   adapters/**           no React, no imports of ui/
 //   shared/**             no imports of contexts/, adapters/ or ui/
+//   ui/**                 no direct localStorage/sessionStorage (go through adapters/storage)
 // Run: node scripts/check-architecture.mjs   (exit 1 on any violation)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -46,6 +47,10 @@ for (const file of walk(path.join(ROOT, 'src'))) {
     for (const m of src.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)) {
       for (const [re, why] of layer[1]) if (re.test(m[1])) violations.push(`${rel}: imports '${m[1]}' (${why})`);
     }
+  }
+  if (/^src\/ui\//.test(rel)) {
+    const src = stripComments(fs.readFileSync(file, 'utf8'));
+    if (/\b(localStorage|sessionStorage)\./.test(src)) violations.push(`${rel}: uses storage directly (use adapters/storage)`);
   }
   if (!DOMAIN_GLOB.test(rel)) continue;
   const src = stripComments(fs.readFileSync(file, 'utf8'));

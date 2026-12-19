@@ -78,6 +78,10 @@ import { normalizeGraphData, hydrateCoordsIfMissing } from "../contexts/map/doma
 import { saveToLocal, loadFromLocal, saveModeToLocal, loadModeFromLocal, saveUndoStateToLocal, loadUndoStateFromLocal, saveMapNameToLocal, loadMapNameFromLocal, loadUniversalMenuCollapsed, loadGraphControlsCollapsed, loadCameraInfoCollapsed, saveUniversalMenuCollapsed, saveGraphControlsCollapsed, saveCameraInfoCollapsed } from "../adapters/storage/localStorageRepository.js";
 // Add new persistence imports
 import { loadOrientationFromLocal, saveOrientationToLocal, loadCompassVisibleFromLocal, saveCompassVisibleToLocal } from '../adapters/storage/localStorageRepository.js';
+import {
+  loadCameraZoom, loadCameraPosition, saveCamera, loadNoteCountOverlay, saveNoteCountOverlay,
+  loadLastLoadedMapUrl, saveLastLoadedMapUrl, loadImageListHash, saveImageListHash
+} from '../adapters/storage/viewStateStore.js';
 // renameNode moved to useNoteDataMutations hook
 import { printDebug, printWarn } from "../shared/debug.js";
 // import { rotateNodesAndCompass } from '../contexts/map/domain/rotation.js';  // REFACTOR STEP 1: Removed rotateCompassOnly - now using graphOps.handleRotateRight
@@ -262,14 +266,8 @@ function App() {
   const [appState, dispatchAppState] = useReducer(appStateReducer, {
     ...initialAppState,
     camera: {
-      zoom: (() => {
-        const saved = localStorage.getItem("shipLogCamera");
-        return saved ? JSON.parse(saved).zoom || 1 : 1;
-      })(),
-      position: (() => {
-        const saved = localStorage.getItem("shipLogCamera");
-        return saved ? JSON.parse(saved).position || { x: 0, y: 0 } : { x: 0, y: 0 };
-      })()
+      zoom: loadCameraZoom(),
+      position: loadCameraPosition()
     },
     mode: (() => {
       // If canEdit is false → hard-read-only
@@ -305,7 +303,7 @@ function App() {
     undo: {
       lastGraphState: loadUndoStateFromLocal()
     },
-    lastLoadedMapUrl: localStorage.getItem('shipLogLastLoadedMapUrl') || '' // Track last loaded map URL for CDN
+    lastLoadedMapUrl: loadLastLoadedMapUrl() // Track last loaded map URL for CDN
   });
 
   // Extract frequently used state for easier access
@@ -330,7 +328,7 @@ function App() {
 
   // Local UI state (not yet in reducer): note count overlay
   const [showNoteCountOverlay, setShowNoteCountOverlay] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('shipLogNoteCountOverlay')) || false; } catch { return false; }
+    return loadNoteCountOverlay();
   });
   const handleToggleNoteCountOverlay = useCallback(() => {
     setShowNoteCountOverlay(v => !v);
@@ -533,10 +531,10 @@ function App() {
   useEffect(() => {
     const handleBeforeUnload = () => {
       try {
-        localStorage.setItem("shipLogCamera", JSON.stringify({
+        saveCamera({
           zoom: liveZoom,
           position: livePan
-        }));
+        });
         printDebug('[CAMERA] Saved final camera state on unload:', { zoom: liveZoom, position: livePan });
       } catch (e) {
         printWarn('Failed to save camera on unload:', e);
@@ -569,7 +567,7 @@ function App() {
 
   // Save note count overlay state to localStorage
   useEffect(() => {
-    localStorage.setItem("shipLogNoteCountOverlay", JSON.stringify(showNoteCountOverlay));
+    saveNoteCountOverlay(showNoteCountOverlay);
   }, [showNoteCountOverlay]);
 
   // Persist orientation & compass visibility
@@ -732,14 +730,13 @@ useEffect(() => {
   const full = graphImageUrls;
   if (full.length === 0) return;
   const hash = hashList(full);
-  const key = `shipLog:imageListHash:${mapName || 'default'}`;
-  const prev = localStorage.getItem(key);
+  const prev = loadImageListHash(mapName);
   // Only warm if new set or first time this session
   if (prev === hash && didWarmRef.current) return;
   // If offline, retry once we're online
   const doWarm = () => {
     cacheGraphImages(full);               // handles SW-ready & controller internally
-    localStorage.setItem(key, hash);      // remember this set
+    saveImageListHash(mapName, hash);     // remember this set
     didWarmRef.current = true;
   };
   if (navigator.onLine) {
@@ -1158,12 +1155,7 @@ useEffect(() => {
 
 
 useEffect(() => {
-  if (appState.lastLoadedMapUrl) {
-    localStorage.setItem('shipLogLastLoadedMapUrl', appState.lastLoadedMapUrl);
-  } 
-  else {
-    localStorage.removeItem('shipLogLastLoadedMapUrl');
-  }
+  saveLastLoadedMapUrl(appState.lastLoadedMapUrl);
 }, [appState.lastLoadedMapUrl]);
 
   const getNodeNotes = useMemo(() => createGetNodeNotes(graphData.notes), [graphData.notes]);
