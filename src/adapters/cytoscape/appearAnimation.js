@@ -1,6 +1,6 @@
 // src/anim/appear.js
 
-import { printDebug } from '../../utils/debug.js';
+import { printDebug } from '../../shared/debug.js';
 
 export function animateHeightIn(ele, { duration = 600 } = {}) {
   printDebug(`🎬 [appear.js] Starting CSS animation for ${ele.id()}`);

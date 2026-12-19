@@ -1,5 +1,5 @@
 // Utilities to clear/select + pulse glow on matches inside Cytoscape
-import { printDebug } from '../../utils/debug';
+import { printDebug } from '../../shared/debug';
 
 export function clearSearchHighlight(cy) {
   printDebug("clearing search highlights...")

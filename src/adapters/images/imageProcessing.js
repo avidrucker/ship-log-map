@@ -1,5 +1,5 @@
 // src/utils/imageUtils.js
-import { printDebug } from '../../utils/debug.js';
+import { printDebug } from '../../shared/debug.js';
 
 /**
  * Image Utilities
