@@ -13,19 +13,23 @@ jobs:
     - name: Checkout Code
       uses: actions/checkout@v3
 
+    - name: Set up pnpm
+      uses: pnpm/action-setup@v4
+
     - name: Set up Node.js
       uses: actions/setup-node@v3
       with:
-        node-version: '20'
+        node-version-file: .nvmrc
+        cache: pnpm
 
     - name: Install dependencies
-      run: npm install
+      run: pnpm install
 
     - name: Lint
-      run: npm run lint
+      run: pnpm lint
 
     - name: Unit tests
-      run: npm test
+      run: pnpm test
 
     - name: Inject version into Service Worker
       run: |
@@ -33,13 +37,13 @@ jobs:
         sed -i "s/^const APP_VERSION = '.*';/const APP_VERSION = '${VERSION}';/" public/service-worker.js
 
     - name: Build the app
-      run: npm run build
+      run: pnpm build
 
     - name: Install Playwright browser
-      run: npx playwright install --with-deps chromium
+      run: pnpm exec playwright install --with-deps chromium
 
     - name: E2E smoke, render-churn guard and golden-flow regression suite
-      run: npm run e2e:ci
+      run: pnpm e2e:ci
 
     - name: List built files
       run: |
@@ -53,7 +57,7 @@ jobs:
 
     - name: Deploy to GitHub Pages
       run: |
-        npx gh-pages -d dist --repo https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
+        pnpm dlx gh-pages -d dist --repo https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

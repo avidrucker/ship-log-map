@@ -8,7 +8,7 @@
 // in 3.34+ (drawImages skips undefined urls).
 //
 // The assertions count events, not milliseconds, so they are deterministic.
-// Run: npx playwright test e2e/render-churn.spec.js
+// Run: pnpm exec playwright test e2e/render-churn.spec.js
 
 import { test, expect } from '@playwright/test';
 

@@ -1,6 +1,6 @@
 // src/perf/memory.bench.test.js
 // Memory-leak detection using node --expose-gc.
-// Excluded from `npm test`; run via `npm run perf:mem`.
+// Excluded from `pnpm test`; run via `pnpm perf:mem`.
 // Without --expose-gc the test skips gracefully — gc() unavailable in jsdom.
 
 import { extractHashtagsFromText } from '../contexts/search/domain/hashtags.js';
@@ -44,7 +44,7 @@ const NODES_100 = Array.from({ length: 100 }, (_, i) => ({
 
 test('repeated index rebuilds do not grow the heap', () => {
   if (typeof global.gc !== 'function') {
-    console.warn('[memory] Skipping: run with node --expose-gc  (npm run perf:mem)');
+    console.warn('[memory] Skipping: run with node --expose-gc  (pnpm perf:mem)');
     return;
   }
 

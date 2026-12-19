@@ -3,7 +3,7 @@
 //
 // A refactor that only MOVES code must leave every value here byte-identical.
 // The golden file is regenerated only on purpose:
-//   UPDATE_GOLDEN=1 npm test -- src/characterization.test.js
+//   UPDATE_GOLDEN=1 pnpm test src/characterization.test.js
 // and the diff of test-support/golden/characterization.json is then reviewed like code.
 // (A plain JSON file instead of snapshots, so Jest and Vitest share one artifact.)
 import fs from 'node:fs';

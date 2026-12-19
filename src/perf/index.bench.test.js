@@ -1,7 +1,7 @@
 // src/perf/index.bench.test.js
 // useHashtagIndex indexing-logic benchmarks.
 // Uses a local mirror of the hook's inner loop so we measure the algorithm
-// without React overhead. Excluded from `npm test`; run via `npm run perf`.
+// without React overhead. Excluded from `pnpm test`; run via `pnpm perf`.
 
 import { bench, printBenchResult, printBenchHeader, printBenchFooter } from './bench.js';
 import { extractHashtagsFromText } from '../contexts/search/domain/hashtags.js';

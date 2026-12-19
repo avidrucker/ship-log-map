@@ -2,7 +2,7 @@
 // Browser performance measurements using the GYG (Gaia Yoga Graph) dataset.
 // Requires the Vite dev server running (playwright.config.js starts it).
 //
-// Run: npm run e2e:perf
+// Run: pnpm e2e:perf
 //
 // All timing measurements are informational (console.log only).
 // Hard assertions are correctness-only: graph loaded, modal opened, etc.
