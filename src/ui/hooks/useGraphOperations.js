@@ -2,7 +2,11 @@
 import { useCallback } from 'react';
 import { incrementOrientationBy90 } from '../../contexts/map/domain/rotation';
 import { rotateNodesAndCompass } from '../../contexts/map/domain/rotation.js';
-import { edgeId } from '../../contexts/map/domain/graphOps.js';
+import {
+  moveNode, makeUntitledNode, appendNode, deleteNodes, deleteEdges, addEdgeIfMissing,
+  setEdgeDirection, setNodeSize, setNodesColor, replaceNodes,
+  orientationAfterLeftTurn, orientationAfterMapRotation
+} from '../../contexts/map/domain/mapEdits.js';
 import { printDebug } from '../../shared/debug.js';
 import { ACTION_TYPES } from '../state/appStateReducer';
 
@@ -20,17 +24,6 @@ import { ACTION_TYPES } from '../state/appStateReducer';
  * @returns {Object} Graph operation functions
  */
 // Returns `notes` without the given keys; same object if nothing was removed.
-function withoutKeys(notes, keys) {
-  if (!notes) return notes;
-  let changed = false;
-  const out = {};
-  for (const k of Object.keys(notes)) {
-    if (keys.has(k)) changed = true;
-    else out[k] = notes[k];
-  }
-  return changed ? out : notes;
-}
-
 export function useGraphOperations({
   cy,
   dispatch,
@@ -46,7 +39,7 @@ export function useGraphOperations({
 
   // Existing operations
   const handleRotateLeft = useCallback(() => {
-    const newOrientation = (orientation - 90 + 360) % 360;
+    const newOrientation = orientationAfterLeftTurn(orientation);
     dispatch({ type: ACTION_TYPES.SET_ORIENTATION, payload: { orientation: newOrientation } });
   }, [dispatch, orientation]);
 
@@ -159,52 +152,21 @@ export function useGraphOperations({
     const { x: newX, y: newY } = pos;
     printDebug('🏠 GraphOps: handleNodeMove', nodeId, newX, newY);
 
-    setGraphData(prev => ({
-      ...prev,
-      nodes: prev.nodes.map(n => (n.id === nodeId ? { ...n, x: newX, y: newY } : n))
-    }));
+    setGraphData(prev => moveNode(prev, nodeId, pos));
   }, [setGraphData]);
 
   const handleCreateNode = useCallback(() => {
     printDebug('🏠 GraphOps: Create node');
 
-    let counter = 1, uniqueId, uniqueTitle;
-    do {
-      uniqueId = 'untitled' + counter;
-      uniqueTitle = 'untitled' + counter;
-      counter++;
-    } while (nodes.some(n => n.id === uniqueId || n.title === uniqueTitle));
+    const newNode = makeUntitledNode(nodes, getViewportCenter());
 
-    const { x: centerX, y: centerY } = getViewportCenter();
-
-    const newNode = {
-      id: uniqueId,
-      title: uniqueTitle,
-      size: "regular",
-      color: "gray",
-      x: Math.round(centerX),
-      y: Math.round(centerY),
-      imageUrl: "unspecified"
-    };
-
-    setGraphData(prev => ({ ...prev, nodes: [...prev.nodes, newNode] }));
+    setGraphData(prev => appendNode(prev, newNode));
   }, [nodes, getViewportCenter, setGraphData]);
 
   const handleDeleteSelectedNodes = useCallback((nodeIds) => {
     printDebug('🏠 GraphOps: Deleting nodes:', nodeIds);
 
-    setGraphData(prev => {
-      const doomed = new Set(nodeIds);
-      const filteredNodes = prev.nodes.filter(n => !doomed.has(n.id));
-      const filteredEdges = [];
-      prev.edges.forEach(e => {
-        if (doomed.has(e.source) || doomed.has(e.target)) doomed.add(e.id);
-        else filteredEdges.push(e);
-      });
-      // Drop notes of the deleted nodes and of their connected edges (undo restores them).
-      const notes = withoutKeys(prev.notes, doomed);
-      return { ...prev, nodes: filteredNodes, edges: filteredEdges, notes };
-    });
+    setGraphData(prev => deleteNodes(prev, nodeIds));
 
     clearCytoscapeSelections();
     dispatch({
@@ -216,14 +178,7 @@ export function useGraphOperations({
   const handleDeleteSelectedEdges = useCallback((edgeIds) => {
     printDebug('🏠 GraphOps: Deleting edges by id:', edgeIds);
 
-    setGraphData(prev => {
-      const doomed = new Set(edgeIds);
-      return {
-        ...prev,
-        edges: prev.edges.filter(e => !doomed.has(e.id)),
-        notes: withoutKeys(prev.notes, doomed)
-      };
-    });
+    setGraphData(prev => deleteEdges(prev, edgeIds));
 
     clearCytoscapeSelections();
     dispatch({
@@ -237,17 +192,7 @@ export function useGraphOperations({
       const [sourceId, targetId] = nodeSelectionOrder;
       printDebug('🏠 GraphOps: Connecting (ordered):', sourceId, '->', targetId);
 
-      setGraphData(prev => {
-        const exists = prev.edges.some(e => e.source === sourceId && e.target === targetId);
-        if (exists) return prev;
-        const newEdge = {
-          id: edgeId(sourceId, targetId),
-          source: sourceId,
-          target: targetId,
-          direction: "forward"
-        };
-        return { ...prev, edges: [...prev.edges, newEdge] };
-      });
+      setGraphData(prev => addEdgeIfMissing(prev, sourceId, targetId));
 
       clearCytoscapeSelections();
       dispatch({
@@ -260,10 +205,7 @@ export function useGraphOperations({
   const handleEdgeDirectionChange = useCallback((edgeIdArg, newDirection) => {
     printDebug('🏠 GraphOps: Changing edge direction:', edgeIdArg, '->', newDirection);
 
-    setGraphData(prev => ({
-      ...prev,
-      edges: prev.edges.map(e => (e.id === edgeIdArg ? { ...e, direction: newDirection } : e))
-    }));
+    setGraphData(prev => setEdgeDirection(prev, edgeIdArg, newDirection));
   }, [setGraphData]);
 
   const handleNodeSizeChange = useCallback((nodeId, newSize) => {
@@ -271,10 +213,7 @@ export function useGraphOperations({
 
     updateNodeInPlace(nodeId, { size: newSize });
 
-    setGraphData(prev => ({
-      ...prev,
-      nodes: prev.nodes.map(n => (n.id === nodeId ? { ...n, size: newSize } : n))
-    }));
+    setGraphData(prev => setNodeSize(prev, nodeId, newSize));
   }, [updateNodeInPlace, setGraphData]);
 
   const handleNodeColorChange = useCallback((nodeIds, newColor) => {
@@ -282,10 +221,7 @@ export function useGraphOperations({
 
     nodeIds.forEach(id => updateNodeInPlace(id, { color: newColor }));
 
-    setGraphData(prev => ({
-      ...prev,
-      nodes: prev.nodes.map(n => (nodeIds.includes(n.id) ? { ...n, color: newColor } : n))
-    }));
+    setGraphData(prev => setNodesColor(prev, nodeIds, newColor));
   }, [updateNodeInPlace, setGraphData]);
 
   const handleRotateNodesAndMap = useCallback(() => {
@@ -299,7 +235,7 @@ export function useGraphOperations({
       firstNodeAfter: rotated[0] ? `(${rotated[0].x}, ${rotated[0].y})` : 'none'
     });
 
-    setGraphData(prev => ({ ...prev, nodes: rotated }));
+    setGraphData(prev => replaceNodes(prev, rotated));
 
     // Apply Cytoscape DOM mutations AFTER setGraphData — outside the updater so the
     // updater stays pure and avoids layout thrashing from sync DOM reads/writes
@@ -312,7 +248,7 @@ export function useGraphOperations({
       cyInstance.fit(cyInstance.nodes(), 50);
     }
 
-    const next = ((orientation + 90) % 360 + 360) % 360;
+    const next = orientationAfterMapRotation(orientation);
     dispatch({ type: ACTION_TYPES.SET_ORIENTATION, payload: { orientation: next } });
   }, [orientation, nodes, setGraphData, cy, dispatch]);
 

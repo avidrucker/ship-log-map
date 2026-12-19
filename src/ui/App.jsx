@@ -75,9 +75,17 @@ import { useBgImageState } from "./background/useBgImageState";
 import { normalizeGraphData, hydrateCoordsIfMissing } from "../contexts/map/domain/mapNormalization.js";
 
 // 🚀 New imports: centralized persistence + edge id helper
-import { saveToLocal, loadFromLocal, saveModeToLocal, loadModeFromLocal, saveUndoStateToLocal, loadUndoStateFromLocal, saveMapNameToLocal, loadMapNameFromLocal, loadUniversalMenuCollapsed, loadGraphControlsCollapsed, loadCameraInfoCollapsed, saveUniversalMenuCollapsed, saveGraphControlsCollapsed, saveCameraInfoCollapsed } from "../adapters/storage/localStorageRepository.js";
+import { loadFromLocal, saveModeToLocal, loadModeFromLocal, loadUndoStateFromLocal, loadMapNameFromLocal, loadUniversalMenuCollapsed, loadGraphControlsCollapsed, loadCameraInfoCollapsed } from "../adapters/storage/localStorageRepository.js";
 // Add new persistence imports
-import { loadOrientationFromLocal, saveOrientationToLocal, loadCompassVisibleFromLocal, saveCompassVisibleToLocal } from '../adapters/storage/localStorageRepository.js';
+import { loadOrientationFromLocal, loadCompassVisibleFromLocal } from '../adapters/storage/localStorageRepository.js';
+import {
+  loadCameraZoom,
+  loadCameraPosition,
+  saveCamera,
+  loadNoteCountOverlay,
+  loadLastLoadedMapUrl,
+  saveLastLoadedMapUrl
+} from '../adapters/storage/viewStateStore.js';
 // renameNode moved to useNoteDataMutations hook
 import { printDebug, printWarn } from "../shared/debug.js";
 // import { rotateNodesAndCompass } from '../contexts/map/domain/rotation.js';  // REFACTOR STEP 1: Removed rotateCompassOnly - now using graphOps.handleRotateRight
@@ -112,87 +120,14 @@ import { useGlobalSearchHotkeys } from './search/useGlobalSearchHotkeys.js';
 import MobileSearchButton from './search/MobileSearchButton.jsx';
 
 import useVisited from './hooks/useVisited.js';
+import { useLocalPersistence } from './hooks/useLocalPersistence.js';
+import { useImageCacheWarmup } from './hooks/useImageCacheWarmup.js';
 import { makeVisitedLookup } from '../contexts/exploration/domain/visitedLookup.js';
 
 import HelpModal from "./components/HelpModal.jsx";
 
-import { cacheGraphImages } from '../adapters/browser/serviceWorker';
-
-import { getNotesForTarget, hasContent } from '../contexts/map/domain/notes.js';
-
-function uniqueSorted(arr) {
-  return Array.from(new Set(arr)).sort();
-}
-
-function hashList(urls) {
-  // tiny DJB2 string hash
-  let h = 5381;
-  for (let i = 0; i < urls.length; i++) {
-    const s = urls[i];
-    for (let j = 0; j < s.length; j++) {
-      h = ((h << 5) + h) ^ s.charCodeAt(j);
-    }
-  }
-  // stringify as base36 so it's short
-  return (h >>> 0).toString(36);
-}
-
-/** ---------- helpers & migration ---------- **/
-// Memoize the notes object itself to prevent unnecessary re-renders
-const createGetNodeNotes = (notes) => (node) => {
-  const nodeNotes = notes?.[node.id];
-  return Array.isArray(nodeNotes) ? nodeNotes : [];
-};
-
-const createGetEdgeNotes = (notes) => (edge) => {
-  const edgeNotes = notes?.[edge.id];
-  return Array.isArray(edgeNotes) ? edgeNotes : [];
-};
-
-// Add this helper at the top of App.jsx or in a separate utils file
-// Replace the buildFullImageUrl function with this improved version:
-// Normalizes a CDN base + image path so the map segment appears exactly once
-function buildFullImageUrl(imageUrl, cdnBaseUrl, mapName) {
-  // 1) keep data URLs as-is
-  if (!imageUrl || imageUrl.startsWith('data:')) return imageUrl;
-
-  // 2) absolute URLs: return as-is
-  if (/^https?:\/\//i.test(imageUrl)) return imageUrl;
-
-  if (!cdnBaseUrl) return imageUrl;
-
-  // Normalize pieces
-  const baseNoTrail = cdnBaseUrl.replace(/\/+$/, '');   // remove trailing slash(es)
-  let pathNoLead   = imageUrl.replace(/^\/+/, '');      // remove leading slash(es)
-
-  // Detect both encoded and decoded mapName at the beginning of the path
-  const mapNameDecoded = mapName || '';
-  const mapNameEncoded = encodeURIComponent(mapNameDecoded);
-
-  const startsWithDecoded = pathNoLead.startsWith(mapNameDecoded + '/');
-  const startsWithEncoded = pathNoLead.startsWith(mapNameEncoded + '/');
-
-  // If the path already starts with the map name (decoded or encoded), strip it once
-  if (startsWithDecoded) {
-    pathNoLead = pathNoLead.slice((mapNameDecoded + '/').length);
-  } else if (startsWithEncoded) {
-    pathNoLead = pathNoLead.slice((mapNameEncoded + '/').length);
-  }
-
-  // Now ensure the base ends with exactly one map segment.
-  // If base already ends with the map name (encoded or decoded), keep it;
-  // otherwise append the ENCODED map name (safe for URLs).
-  const baseEndsWithDecoded = baseNoTrail.endsWith('/' + mapNameDecoded);
-  const baseEndsWithEncoded = baseNoTrail.endsWith('/' + mapNameEncoded);
-
-  const baseWithMap = (baseEndsWithDecoded || baseEndsWithEncoded)
-    ? baseNoTrail
-    : `${baseNoTrail}/${mapNameEncoded}`;
-
-  // Join
-  return `${baseWithMap}/${pathNoLead}`;
-}
-
+import { getNotesForTarget, hasContent, createGetNodeNotes, createGetEdgeNotes } from '../contexts/map/domain/notes.js';
+import { nextNodeSize, nextEdgeDirection } from '../contexts/map/domain/mapEdits.js';
 
 function App() {
   
@@ -262,14 +197,8 @@ function App() {
   const [appState, dispatchAppState] = useReducer(appStateReducer, {
     ...initialAppState,
     camera: {
-      zoom: (() => {
-        const saved = localStorage.getItem("shipLogCamera");
-        return saved ? JSON.parse(saved).zoom || 1 : 1;
-      })(),
-      position: (() => {
-        const saved = localStorage.getItem("shipLogCamera");
-        return saved ? JSON.parse(saved).position || { x: 0, y: 0 } : { x: 0, y: 0 };
-      })()
+      zoom: loadCameraZoom(),
+      position: loadCameraPosition()
     },
     mode: (() => {
       // If canEdit is false → hard-read-only
@@ -305,7 +234,7 @@ function App() {
     undo: {
       lastGraphState: loadUndoStateFromLocal()
     },
-    lastLoadedMapUrl: localStorage.getItem('shipLogLastLoadedMapUrl') || '' // Track last loaded map URL for CDN
+    lastLoadedMapUrl: loadLastLoadedMapUrl() // Track last loaded map URL for CDN
   });
 
   // Extract frequently used state for easier access
@@ -330,7 +259,7 @@ function App() {
 
   // Local UI state (not yet in reducer): note count overlay
   const [showNoteCountOverlay, setShowNoteCountOverlay] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('shipLogNoteCountOverlay')) || false; } catch { return false; }
+    return loadNoteCountOverlay();
   });
   const handleToggleNoteCountOverlay = useCallback(() => {
     setShowNoteCountOverlay(v => !v);
@@ -461,7 +390,6 @@ function App() {
     dispatchAppState({ type: ACTION_TYPES.SET_CAMERA_INFO_COLLAPSED, payload: { collapsed: !cameraInfoCollapsed } }),
   [dispatchAppState, cameraInfoCollapsed]);
 
-
   // ---------- debug taps ----------
   // useEffect(() => { printDebug('🏠 App: zoomLevel changed to:', zoomLevel); }, [zoomLevel]);
   // useEffect(() => { printDebug('🏠 App: cameraPosition changed to:', cameraPosition); }, [cameraPosition]);
@@ -492,31 +420,6 @@ function App() {
   // REFACTOR STEP 2: URL monitoring is now handled by useMapLoading hook
   // Previous large URL monitoring useEffect has been moved to hooks/useMapLoading.js
 
-// ---------- persistence ----------
-  const persistTimerRef = useRef(null);
-  useEffect(() => {
-    // Don't persist while loading from CDN to avoid overwriting CDN data
-    if (isLoadingFromCDN) {
-      printDebug('[PERSISTENCE] Skipping persistence during CDN load');
-      return;
-    }
-
-    // Debounce writes: coalesce rapid changes (e.g. every keystroke while editing a title)
-    // into a single localStorage write 500ms after the last change.
-    clearTimeout(persistTimerRef.current);
-    const dataWithModeAndName = { ...graphData, mode, mapName, cdnBaseUrl, orientation, bgImage };
-    persistTimerRef.current = setTimeout(() => {
-      printDebug('[PERSISTENCE] Saving to local:', {
-        nodeCount: dataWithModeAndName.nodes.length,
-        mapName: dataWithModeAndName.mapName,
-        mode: dataWithModeAndName.mode,
-      });
-      saveToLocal(dataWithModeAndName);
-    }, 500);
-
-    return () => clearTimeout(persistTimerRef.current);
-  }, [graphData, mode, mapName, cdnBaseUrl, orientation, bgImage, isLoadingFromCDN]);
-
   // Save CDN base URL to imageLoader storage
   useEffect(() => {
     setCdnBaseUrl(cdnBaseUrl);
@@ -533,10 +436,10 @@ function App() {
   useEffect(() => {
     const handleBeforeUnload = () => {
       try {
-        localStorage.setItem("shipLogCamera", JSON.stringify({
+        saveCamera({
           zoom: liveZoom,
           position: livePan
-        }));
+        });
         printDebug('[CAMERA] Saved final camera state on unload:', { zoom: liveZoom, position: livePan });
       } catch (e) {
         printWarn('Failed to save camera on unload:', e);
@@ -552,34 +455,12 @@ function App() {
     };
   }, [liveZoom, livePan]);
 
-  // Save mode to localStorage
-  useEffect(() => {
-    saveModeToLocal(mode);
-  }, [mode]);
-
-  // Save map name to localStorage
-  useEffect(() => {
-    saveMapNameToLocal(mapName);
-  }, [mapName]);
-
-  // Save undo state to localStorage
-  useEffect(() => {
-    saveUndoStateToLocal(lastUndoState);
-  }, [lastUndoState]);
-
-  // Save note count overlay state to localStorage
-  useEffect(() => {
-    localStorage.setItem("shipLogNoteCountOverlay", JSON.stringify(showNoteCountOverlay));
-  }, [showNoteCountOverlay]);
-
-  // Persist orientation & compass visibility
-  useEffect(() => { saveOrientationToLocal(orientation); }, [orientation]);
-  useEffect(() => { saveCompassVisibleToLocal(compassVisible); }, [compassVisible]);
-
-  // Persist collapse states for UI panels
-  useEffect(() => { saveUniversalMenuCollapsed(universalMenuCollapsed); }, [universalMenuCollapsed]);
-  useEffect(() => { saveGraphControlsCollapsed(graphControlsCollapsed); }, [graphControlsCollapsed]);
-  useEffect(() => { saveCameraInfoCollapsed(cameraInfoCollapsed); }, [cameraInfoCollapsed]);
+  // Autosave the map and the small view preferences to localStorage.
+  useLocalPersistence({
+    graphData, mode, mapName, cdnBaseUrl, orientation, bgImage, isLoadingFromCDN,
+    lastUndoState, showNoteCountOverlay, compassVisible,
+    universalMenuCollapsed, graphControlsCollapsed, cameraInfoCollapsed,
+  });
 
   // Manage grayscale cache based on feature flag
   useEffect(() => {
@@ -710,45 +591,8 @@ function App() {
     dispatchAppState({ type: ACTION_TYPES.SET_LOAD_ERROR, payload: { error: null } });
   }, []);
 
-  // Memoized full image URL list — only rebuilds when imageUrl values (or CDN settings) change,
-  // not on position/title edits. nodeIdsKey is a cheap proxy: if no nodes were added/removed
-  // and no imageUrls changed, this won't recompute.
-  const imageUrlsKey = useMemo(
-    () => graphData.nodes.map(n => n.imageUrl ?? '').join('|'),
-    [graphData.nodes]
-  );
-  const graphImageUrls = useMemo(() => {
-    const raw = graphData.nodes.map(n => n.imageUrl).filter(u => u && u !== 'unspecified');
-    return uniqueSorted(raw.map(u => buildFullImageUrl(u, cdnBaseUrl, mapName)));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [imageUrlsKey, cdnBaseUrl, mapName]);
-
-// Warm the SW image cache ONCE per image set (and when it changes).
-// Fires only when: SW is available, CDN load is done, we're online, and the URL list changed.
-const didWarmRef = useRef(false);
-useEffect(() => {
-  if (!('serviceWorker' in navigator)) return;
-  if (isLoadingFromCDN) return; // wait until CDN load completes
-  const full = graphImageUrls;
-  if (full.length === 0) return;
-  const hash = hashList(full);
-  const key = `shipLog:imageListHash:${mapName || 'default'}`;
-  const prev = localStorage.getItem(key);
-  // Only warm if new set or first time this session
-  if (prev === hash && didWarmRef.current) return;
-  // If offline, retry once we're online
-  const doWarm = () => {
-    cacheGraphImages(full);               // handles SW-ready & controller internally
-    localStorage.setItem(key, hash);      // remember this set
-    didWarmRef.current = true;
-  };
-  if (navigator.onLine) {
-    doWarm();
-  } else {
-    const once = () => { window.removeEventListener('online', once); doWarm(); };
-    window.addEventListener('online', once, { once: true });
-  }
-}, [isLoadingFromCDN, graphImageUrls, mapName]);
+  // Warm the service-worker image cache when the map's image set changes.
+  useImageCacheWarmup({ nodes: graphData.nodes, cdnBaseUrl, mapName, isLoadingFromCDN });
 
   // Debug modal open/close now via modalOps
 
@@ -791,13 +635,7 @@ useEffect(() => {
     const node = graphData.nodes.find(n => n.id === nodeId);
     if (!node) return;
 
-    let nextSize;
-    switch (node.size) {
-      case "regular": nextSize = "double"; break;
-      case "double":  nextSize = "half";    break;
-      case "half":    nextSize = "regular"; break;
-      default:        nextSize = "regular"; break;
-    }
+    const nextSize = nextNodeSize(node.size);
 
     // Detach note-count badge from compound parent before the size data changes.
     // While detached it is a standalone node, so its font-size/text-margin-y CSS
@@ -847,21 +685,7 @@ useEffect(() => {
     if (!edge) return;
 
     // Cycle through directions: forward -> backward -> bidirectional -> forward
-    let nextDirection;
-    switch (edge.direction) {
-      case "forward":
-        nextDirection = "backward";
-        break;
-      case "backward":
-        nextDirection = "bidirectional";
-        break;
-      case "bidirectional":
-        nextDirection = "forward";
-        break;
-      default:
-        nextDirection = "forward";
-        break;
-    }
+    const nextDirection = nextEdgeDirection(edge.direction);
 
     graphOps.handleEdgeDirectionChange(edgeId, nextDirection);
   }, [graphData.edges, graphOps]);
@@ -1156,14 +980,8 @@ useEffect(() => {
   }
 }, [appState.lastActionType, getCytoscapeInstance]);
 
-
 useEffect(() => {
-  if (appState.lastLoadedMapUrl) {
-    localStorage.setItem('shipLogLastLoadedMapUrl', appState.lastLoadedMapUrl);
-  } 
-  else {
-    localStorage.removeItem('shipLogLastLoadedMapUrl');
-  }
+  saveLastLoadedMapUrl(appState.lastLoadedMapUrl);
 }, [appState.lastLoadedMapUrl]);
 
   const getNodeNotes = useMemo(() => createGetNodeNotes(graphData.notes), [graphData.notes]);
