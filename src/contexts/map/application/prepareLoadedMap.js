@@ -35,7 +35,8 @@ const BG_OFF = { imageUrl: "", x: 0, y: 0, scale: 100, opacity: 100, visible: fa
  *   'keepClearUrl' author's fields, imageUrl '', included false   'off' everything off
  */
 export const LOAD_POLICIES = Object.freeze({
-  file: Object.freeze({ mode: 'mapFirst', bgLoadWhen: 'urlOnly', bgWhenSkipped: 'keepClearUrl', bgWhenLoaded: 'keepFields', bgWhenFailed: 'keepClearUrl' }),
+  // file import used 'urlOnly' until it was fixed to respect Include in Export.
+  file: Object.freeze({ mode: 'mapFirst', bgLoadWhen: 'includedAndUrl', bgWhenSkipped: 'keepClearUrl', bgWhenLoaded: 'keepFields', bgWhenFailed: 'keepClearUrl' }),
   url: Object.freeze({ mode: 'savedFirst', bgLoadWhen: 'includedAndUrl', bgWhenSkipped: 'keepAll', bgWhenLoaded: 'keepFields', bgWhenFailed: 'keepClearUrl' }),
   cdn: Object.freeze({ mode: 'mapFirst', bgLoadWhen: 'included', bgWhenSkipped: 'off', bgWhenLoaded: 'withDefaults', bgWhenFailed: 'off' }),
 });

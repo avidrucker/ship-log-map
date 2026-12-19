@@ -48,9 +48,7 @@ test.describe('file import (Load JSON)', () => {
   });
 
   test('an excluded background is not fetched (CDN set)', async ({ page }) => {
-    // KNOWN BUG: file import's policy is bgLoadWhen 'urlOnly' (ignores Include in Export).
-    // Remove test.fail() when LOAD_POLICIES.file uses 'includedAndUrl'.
-    test.fail();
+    // Regression guard: file import must respect Include in Export (bgImage.included).
     const reqs = await fakeCdn(page, {});
     await openApp(page);
     await importMap(page, mapWith(bg(false)));
@@ -58,9 +56,7 @@ test.describe('file import (Load JSON)', () => {
   });
 
   test('an excluded background does not become the "image not found" placeholder (no CDN)', async ({ page }) => {
-    // KNOWN BUG: file import's policy is bgLoadWhen 'urlOnly' (ignores Include in Export).
-    // Remove test.fail() when LOAD_POLICIES.file uses 'includedAndUrl'.
-    test.fail();
+    // Regression guard: file import must respect Include in Export (bgImage.included).
     const reqs = await fakeCdn(page, {});
     await openApp(page);
     await importMap(page, mapWith(bg(false), ''));

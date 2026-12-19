@@ -25,7 +25,7 @@ describe('decideLoadedMode', () => {
   });
 });
 
-describe('planBackground — file import (current rule: fetch whenever imageUrl is set)', () => {
+describe('planBackground — file import (fetch only when included and a url is set)', () => {
   test('included + url → load; success keeps author fields; failure clears url', () => {
     const plan = planBackground('file', BG);
     expect(plan.kind).toBe('load');
@@ -33,8 +33,8 @@ describe('planBackground — file import (current rule: fetch whenever imageUrl 
     expect(plan.loaded('data:W')).toEqual({ ...BG, imageUrl: 'data:W', included: true });
     expect(plan.failed()).toEqual({ ...BG, imageUrl: '', included: false });
   });
-  test('NOT included but url set → still loads (the "Include in Export" bug, pinned here)', () => {
-    expect(planBackground('file', { ...BG, included: false }).kind).toBe('load');
+  test('NOT included but url set → not fetched ("Include in Export" is respected)', () => {
+    expect(planBackground('file', { ...BG, included: false })).toEqual({ kind: 'set', bgImage: { ...BG, imageUrl: '', included: false } });
   });
   test('no url → keeps author fields, url cleared, included false', () => {
     expect(planBackground('file', { ...BG, imageUrl: '' })).toEqual({ kind: 'set', bgImage: { ...BG, imageUrl: '', included: false } });
