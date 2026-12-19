@@ -1,4 +1,4 @@
-import { extractHashtagsFromText, normalizeTag, tokenizeQuery } from './hashtagUtils.js';
+import { extractHashtagsFromText, normalizeTag, tokenizeQuery } from './hashtags.js';
 
 // ---------------------------------------------------------------------------
 // extractHashtagsFromText — behavioral safety net

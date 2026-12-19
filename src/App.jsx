@@ -112,7 +112,7 @@ import { useGlobalSearchHotkeys } from './search/useGlobalSearchHotkeys.js';
 import MobileSearchButton from './search/MobileSearchButton.jsx';
 
 import useVisited from './hooks/useVisited.js';
-import { makeVisitedLookup } from './utils/visitedLookup.js';
+import { makeVisitedLookup } from './contexts/exploration/domain/visitedLookup.js';
 
 import HelpModal from "./components/HelpModal.jsx";
 

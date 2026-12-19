@@ -18,7 +18,7 @@
  */
 
 import React from "react";
-import { bgCssTransform } from "./math.js";
+import { bgCssTransform } from "../contexts/background/domain/bgTransform.js";
 import { printDebug } from "../utils/debug.js";
 
 /**

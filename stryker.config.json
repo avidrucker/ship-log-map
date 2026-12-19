@@ -13,7 +13,7 @@
     "src/hooks/useNoteViewingState.js",
     "src/hooks/useGraphOperations.js",
     "src/hooks/useCamera.js",
-    "src/search/hashtagUtils.js",
+    "src/contexts/search/domain/hashtags.js",
     "src/search/useHashtagIndex.js",
     "src/contexts/map/domain/rotation.js",
     "src/utils/cdnHelpers.js",

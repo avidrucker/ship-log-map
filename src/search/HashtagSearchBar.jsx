@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useHashtagIndex } from './useHashtagIndex';
 import { applySearchSelection } from './searchHighlighter';
 import { useSearchUI } from './useSearchUI';
-import { tokenizeQuery } from './hashtagUtils';
+import { tokenizeQuery } from '../contexts/search/domain/hashtags';
 
 /**
  * HashtagSearchBar

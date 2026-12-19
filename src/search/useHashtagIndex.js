@@ -1,7 +1,7 @@
 // src/search/useHashtagIndex.js
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { extractHashtagsFromText, tokenizeQuery } from './hashtagUtils';
+import { extractHashtagsFromText, tokenizeQuery } from '../contexts/search/domain/hashtags';
 import { printDebug } from '../utils/debug';
 
 // Default extractors; override via props if your shapes differ
