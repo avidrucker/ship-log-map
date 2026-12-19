@@ -10,3 +10,14 @@ export function hasContent(graphData, id) {
     .trim()
     .length > 0;
 }
+
+// Memoize the notes object itself to prevent unnecessary re-renders
+export const createGetNodeNotes = (notes) => (node) => {
+  const nodeNotes = notes?.[node.id];
+  return Array.isArray(nodeNotes) ? nodeNotes : [];
+};
+
+export const createGetEdgeNotes = (notes) => (edge) => {
+  const edgeNotes = notes?.[edge.id];
+  return Array.isArray(edgeNotes) ? edgeNotes : [];
+};

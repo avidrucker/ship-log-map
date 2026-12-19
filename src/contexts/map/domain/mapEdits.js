@@ -143,3 +143,35 @@ export function orientationAfterLeftTurn(orientation) {
 export function orientationAfterMapRotation(orientation) {
   return ((orientation + 90) % 360 + 360) % 360;
 }
+
+/** Double-click size cycle: regular -> double -> half -> regular (unknown -> regular). */
+export function nextNodeSize(size) {
+  let nextSize;
+  switch (size) {
+    case "regular": nextSize = "double"; break;
+    case "double":  nextSize = "half";    break;
+    case "half":    nextSize = "regular"; break;
+    default:        nextSize = "regular"; break;
+  }
+  return nextSize;
+}
+
+/** Double-click direction cycle: forward -> backward -> bidirectional -> forward (unknown -> forward). */
+export function nextEdgeDirection(direction) {
+  let nextDirection;
+  switch (direction) {
+    case "forward":
+      nextDirection = "backward";
+      break;
+    case "backward":
+      nextDirection = "bidirectional";
+      break;
+    case "bidirectional":
+      nextDirection = "forward";
+      break;
+    default:
+      nextDirection = "forward";
+      break;
+  }
+  return nextDirection;
+}

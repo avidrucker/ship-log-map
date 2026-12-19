@@ -3,7 +3,7 @@ import { describe, test, expect } from '@jest/globals';
 import {
   moveNode, makeUntitledNode, appendNode, deleteNodes, deleteEdges, addEdgeIfMissing,
   setEdgeDirection, setNodeSize, setNodesColor, replaceNodes,
-  orientationAfterLeftTurn, orientationAfterMapRotation,
+  orientationAfterLeftTurn, orientationAfterMapRotation, nextNodeSize, nextEdgeDirection,
 } from './mapEdits.js';
 
 const g = () => ({
@@ -105,4 +105,11 @@ describe('edges', () => {
 describe('orientation', () => {
   test.each([[0, 270], [90, 0], [270, 180]])('left turn from %i is %i', (o, want) => expect(orientationAfterLeftTurn(o)).toBe(want));
   test.each([[0, 90], [270, 0], [-90, 0], [450, 180]])('map rotation from %i is %i', (o, want) => expect(orientationAfterMapRotation(o)).toBe(want));
+});
+
+describe('double-click cycles', () => {
+  const sizes = [['regular', 'double'], ['double', 'half'], ['half', 'regular'], ['huge', 'regular'], [undefined, 'regular']];
+  const directions = [['forward', 'backward'], ['backward', 'bidirectional'], ['bidirectional', 'forward'], ['sideways', 'forward'], [undefined, 'forward']];
+  test.each(sizes)('size %s -> %s', (from, to) => expect(nextNodeSize(from)).toBe(to));
+  test.each(directions)('direction %s -> %s', (from, to) => expect(nextEdgeDirection(from)).toBe(to));
 });

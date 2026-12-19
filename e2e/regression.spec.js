@@ -122,6 +122,15 @@ test.describe('editing mode', () => {
     }
   });
 
+  test('double-click on an edge cycles forward → backward → bidirectional → forward', async ({ page }) => {
+    const dir = () => stored(page).then(st => st.edges.find(e => e.id === 'Alpha__Beta').direction);
+    for (const expected of ['backward', 'bidirectional', 'forward']) {
+      await dblclickEl(page, 'Alpha__Beta');
+      await expect.poll(dir).toBe(expected);
+      await page.waitForTimeout(400);
+    }
+  });
+
   test('rotate map 90° clockwise rotates positions and persists orientation', async ({ page }) => {
     const before = (await graph(page)).pos;
     await page.locator('button[title^="Rotate entire map 90° clockwise"]').click();
@@ -255,6 +264,23 @@ test.describe('loading a map from a URL (?map=)', () => {
     await openApp(page, `?map=${encodeURIComponent(MAP_URL)}`);
     await expect(page.getByText(/404/)).toBeVisible({ timeout: 10000 });
   });
+});
+
+test.describe('startup with damaged saved state', () => {
+  // A saved camera that is not a JSON object used to throw while App built its initial
+  // state, leaving the error screen up and no map. Each case must start normally.
+  for (const [label, value] of [
+    ['control: a valid saved camera', JSON.stringify({ zoom: 1.5, position: { x: 10, y: 20 } })],
+    ['invalid JSON in the saved camera', '{not json'],
+    ['the JSON value null as the saved camera', 'null'],
+  ]) {
+    test(`app starts with ${label}`, async ({ page }) => {
+      await page.addInitScript((v) => localStorage.setItem('shipLogCamera', v), value);
+      await page.goto(BASE_URL);
+      await waitForGraph(page);
+      await expect(page.getByText('Something went wrong')).toHaveCount(0);
+    });
+  }
 });
 
 test('no uncaught page errors during a full editing session', async ({ page }) => {
