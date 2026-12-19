@@ -12,7 +12,7 @@
  * - primePlaceholder(mapName, cdnBaseUrl)
  */
 
-import { printDebug, printWarn } from "../../utils/debug.js";
+import { printDebug, printWarn } from "../../shared/debug.js";
 import { getCdnBaseUrl, buildCdnUrl, buildAlternativeBaseUrls } from './cdnMapLoader.js';
 import { blobToDataUrl, blobToThumbnailDataUrl } from '../images/imageProcessing.js';
 

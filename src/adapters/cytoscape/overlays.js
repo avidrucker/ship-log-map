@@ -5,10 +5,10 @@
  * that visually attach to nodes/edges (e.g., note-count badges, "unseen/visited" badges).
  */
 
-// import { printDebug } from "../../utils/debug.js";
+// import { printDebug } from "../../shared/debug.js";
 
 //// Dependencies (soft): tokens for sizes/offsets //////////////////////////////////
-import { printDebug } from '../../utils/debug.js';
+import { printDebug } from '../../shared/debug.js';
 import { setCyFlag, deleteCyFlag } from './flags.js';
 
 let TOKENS = {
@@ -27,7 +27,7 @@ let TOKENS = {
 
 // Try to import tokens if available, otherwise use defaults
 try {
-  const { NODE_SIZES, OVERLAY } = await import('../../styles/tokens.js');
+  const { NODE_SIZES, OVERLAY } = await import('../../shared/designTokens.js');
   TOKENS = { 
     NODE_SIZES: NODE_SIZES || TOKENS.NODE_SIZES, 
     OVERLAY: OVERLAY || TOKENS.OVERLAY 

@@ -23,8 +23,8 @@
 import cytoscape from "cytoscape";
 import cytoscapeStyles from "./stylesheet.js";
 import { deserializeGraph } from "../../contexts/map/domain/graphOps.js";
-import { TEST_ICON_SVG } from "../../constants/testAssets.js";
-import { GRAYSCALE_IMAGES } from "../../config/features.js";
+import { TEST_ICON_SVG } from "../../shared/testAssets.js";
+import { GRAYSCALE_IMAGES } from "../../shared/config/features.js";
 import { 
   preprocessImageToGrayscale, 
   getCachedGrayscaleImage, 
@@ -33,7 +33,7 @@ import {
 } from "../images/grayscale.js";
 import { getCdnBaseUrl } from "../cdn/cdnMapLoader.js";
 import { loadImageWithFallback, imageCache, getDefaultPlaceholderSvg, ensureDefaultPlaceholderLoaded, onDefaultPlaceholderLoaded } from "../cdn/imageLoader.js";
-import { printDebug } from "../../utils/debug.js"; // printWarn
+import { printDebug } from "../../shared/debug.js"; // printWarn
 import { setCyFlag } from "./flags.js";
 import { installAppearOnAdd } from './appearAnimation.js';
 import { isSearchInProgress, isCurrentSearchSelection, getCurrentSearchIds } from './searchHighlighter.js';

@@ -19,8 +19,8 @@
  * - Validate coordinates and skip malformed nodes gracefully.
  */
 
-import { TEST_ICON_SVG } from "../../../constants/testAssets.js";
-import { printDebug } from "../../../utils/debug.js";
+import { TEST_ICON_SVG } from "../../../shared/testAssets.js";
+import { printDebug } from "../../../shared/debug.js";
 
 // Utility: create a stable edge id from endpoints
 export function edgeId(source, target) {

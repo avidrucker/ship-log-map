@@ -6,7 +6,7 @@
 import { describe, test, expect } from '@jest/globals';
 import cytoscape from 'cytoscape';
 import { buildElementsFromDomain, syncElements, updateOverlays } from './cytoscapeAdapter.js';
-import { TEST_ICON_SVG } from '../../constants/testAssets.js';
+import { TEST_ICON_SVG } from '../../shared/testAssets.js';
 
 function makeGraph() {
   return {
