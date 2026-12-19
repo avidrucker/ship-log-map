@@ -46,11 +46,24 @@ describe('dragging a node does not restyle unrelated elements', () => {
     expect(unrelated).toEqual([]);
   });
 
-  test('the dragging flag is still tracked for overlay code', () => {
+  // The flag means "a node is actually being moved". A press without movement (e.g. each
+  // click of a double-click) is not a drag: dbltap fires between grab and free, and the
+  // resize animation skips itself while this flag is set.
+  test('control: moving a grabbed node sets the dragging flag; free clears it', () => {
     const { cy } = setup();
     const a = cy.getElementById('A');
     a.emit('grab');
+    a.emit('drag');
     expect(!!cy.scratch('_overlay_dragging')).toBe(true);
+    a.emit('free');
+    expect(!!cy.scratch('_overlay_dragging')).toBe(false);
+  });
+
+  test('grab without movement (a click / double-click) does not set the dragging flag', () => {
+    const { cy } = setup();
+    const a = cy.getElementById('A');
+    a.emit('grab');
+    expect(!!cy.scratch('_overlay_dragging')).toBe(false);
     a.emit('free');
     expect(!!cy.scratch('_overlay_dragging')).toBe(false);
   });

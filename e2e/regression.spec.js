@@ -123,11 +123,8 @@ test.describe('editing mode', () => {
   });
 
   test('resizing detaches the entry for the transition and re-attaches it afterwards', async ({ page }) => {
-    // KNOWN BUG (on main since the drag guard was added): the second click of a double-click
-    // fires 'grab' -> ... -> 'dbltap' -> 'free', so dbltap runs while the _overlay_dragging
-    // flag is still true and startNodeResizeAnimation returns early. Sizes still change, but
-    // the 60fps detach/re-attach never happens. Remove test.fail() when that is fixed.
-    test.fail();
+    // Regression guard: dbltap fires between grab and free, so the drag flag must only be set
+    // by real movement, or startNodeResizeAnimation returns early.
     // The 60fps resize trick: overlays.startNodeResizeAnimation moves Alpha__entry out of
     // its compound parent while the CSS transition runs; endNodeResizeAnimation puts it back.
     // If the overlays module fails to load, sizes still change but this never happens.
