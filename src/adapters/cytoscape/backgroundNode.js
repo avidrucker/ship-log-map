@@ -17,7 +17,7 @@
  * - Positions/sizes based on calibration data
  */
 
-import { printDebug } from '../utils/debug.js';
+import { printDebug } from '../../utils/debug.js';
 
 const BG_NODE_ID = '__background_image_node__';
 

@@ -24,13 +24,13 @@ import React, { useEffect, useRef, useMemo, useState } from "react";
 import {
   mountCy, syncElements, wireEvents,
   updateOverlays
-} from "../graph/cyAdapter.js";
-import { ensureBgNode, removeBgNode } from "../graph/bgNodeAdapter.js";
+} from "../adapters/cytoscape/cytoscapeAdapter.js";
+import { ensureBgNode, removeBgNode } from "../adapters/cytoscape/backgroundNode.js";
 import { 
   hasPendingGrayscaleConversions, 
   updateCompletedGrayscaleImages 
-} from "../utils/grayscaleUtils.js";
-import { setNoteCountsVisible, refreshPositions as refreshOverlayPositions } from '../graph/overlayManager.js';
+} from "../adapters/images/grayscale.js";
+import { setNoteCountsVisible, refreshPositions as refreshOverlayPositions } from '../adapters/cytoscape/overlays.js';
 import { printDebug, printError, printWarn } from "../utils/debug.js";
 import { TEST_ICON_SVG } from "../constants/testAssets.js";
 import { GRAYSCALE_IMAGES, DEV_MODE } from "../config/features.js";

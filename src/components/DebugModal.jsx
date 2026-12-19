@@ -14,8 +14,8 @@
 import React, { useState, useEffect } from "react";
 import { GRAYSCALE_IMAGES } from "../config/features.js";
 import { printDebug } from "../utils/debug.js";
-import { clearAllImageCaches, getImageCacheStats } from "../utils/imageLoader.js";
-import swLogger from "../utils/swLogger.js";
+import { clearAllImageCaches, getImageCacheStats } from "../adapters/cdn/imageLoader.js";
+import swLogger from "../adapters/browser/serviceWorkerLogger.js";
 
 function DebugModal({ isOpen, onClose, debugData, getCytoscapeInstance }) {
   const [copySuccess, setCopySuccess] = useState(false);
@@ -43,7 +43,7 @@ function DebugModal({ isOpen, onClose, debugData, getCytoscapeInstance }) {
 
   const handleClearGrayscaleCache = async () => {
     try {
-      const { clearGrayscaleCache } = await import('../graph/cyAdapter.js');
+      const { clearGrayscaleCache } = await import('../adapters/cytoscape/cytoscapeAdapter.js');
       clearGrayscaleCache();
       setCacheClearSuccess(true);
       setTimeout(() => setCacheClearSuccess(false), 2000);
@@ -70,7 +70,7 @@ function DebugModal({ isOpen, onClose, debugData, getCytoscapeInstance }) {
       }
       
       const cy = getCytoscapeInstance();
-      const { debugPrintEntireGraph } = await import('../graph/cyAdapter.js');
+      const { debugPrintEntireGraph } = await import('../adapters/cytoscape/cytoscapeAdapter.js');
       debugPrintEntireGraph(cy);
       setDebugGraphSuccess(true);
       setTimeout(() => setDebugGraphSuccess(false), 2000);
@@ -106,7 +106,7 @@ function DebugModal({ isOpen, onClose, debugData, getCytoscapeInstance }) {
 
   const handleToggleDiagnostics = async () => {
     try {
-      const { getImageLoadDiagnostics } = await import('../utils/imageLoader.js');
+      const { getImageLoadDiagnostics } = await import('../adapters/cdn/imageLoader.js');
       const diag = getImageLoadDiagnostics();
       setDiagnosticsJson(JSON.stringify(diag, null, 2));
       setShowDiagnostics(!showDiagnostics);
@@ -114,7 +114,7 @@ function DebugModal({ isOpen, onClose, debugData, getCytoscapeInstance }) {
   };
   const handleClearDiagnostics = async () => {
     try {
-      const { clearImageLoadDiagnostics } = await import('../utils/imageLoader.js');
+      const { clearImageLoadDiagnostics } = await import('../adapters/cdn/imageLoader.js');
       clearImageLoadDiagnostics();
       setClearedDiagnostics(true);
       setTimeout(()=> setClearedDiagnostics(false), 1500);

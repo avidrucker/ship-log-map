@@ -18,7 +18,7 @@
 //     with RAF-throttled drag tracking, at no extra compound-layout cost.
 
 import { describe, test, expect, beforeEach, jest } from '@jest/globals';
-import { attach, detach, ensure, startNodeResizeAnimation, endNodeResizeAnimation } from './overlayManager.js';
+import { attach, detach, ensure, startNodeResizeAnimation, endNodeResizeAnimation } from './overlays.js';
 
 function makeMockCy() {
   const scratch = {};

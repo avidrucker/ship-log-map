@@ -5,7 +5,7 @@ import { jest } from '@jest/globals';
 import { renderHook, waitFor } from '@testing-library/react';
 import { useMapLoading } from './useMapLoading.js';
 import { ACTION_TYPES } from '../appStateReducer.js';
-import { saveModeToLocal, loadModeFromLocal } from '../persistence/index.js';
+import { saveModeToLocal, loadModeFromLocal } from '../adapters/storage/localStorageRepository.js';
 
 const MAP_URL = 'https://cdn.example.com/maps/m.json';
 const json = (over = {}) => ({

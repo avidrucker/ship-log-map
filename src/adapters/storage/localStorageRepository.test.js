@@ -1,5 +1,5 @@
 import { jest } from '@jest/globals';
-import { saveToLocal, loadFromLocal } from './index.js';
+import { saveToLocal, loadFromLocal } from './localStorageRepository.js';
 
 const STORAGE_KEY = 'ship_log_map_v1';
 

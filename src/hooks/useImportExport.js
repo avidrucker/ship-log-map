@@ -2,11 +2,11 @@
 import { useCallback } from 'react';
 import { loadAndValidateRumorMapFromFile } from '../contexts/map/domain/mapValidation';
 import { serializeGraph } from '../contexts/map/domain/graphOps.js';
-import { dataUrlOrBlobToWebpDataUrl } from '../utils/imageUtils.js';
-import { loadImageWithFallback } from '../utils/imageLoader.js';
+import { dataUrlOrBlobToWebpDataUrl } from '../adapters/images/imageProcessing.js';
+import { loadImageWithFallback } from '../adapters/cdn/imageLoader.js';
 import { ACTION_TYPES } from '../appStateReducer.js';
 import { printDebug } from '../utils/debug.js';
-import { clearQueryParams } from '../utils/cdnHelpers.js';
+import { clearQueryParams } from '../adapters/cdn/cdnMapLoader.js';
 
 /**
  * Custom hook for import/export operations

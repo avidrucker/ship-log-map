@@ -1,6 +1,6 @@
 // src/hooks/useVisited.js
 import * as React from 'react';
-import { loadVisited, saveVisited, clearVisited } from '../utils/visitedStore.js';
+import { loadVisited, saveVisited, clearVisited } from '../adapters/storage/visitedStore.js';
 
 /**
  * useVisited(mapName)

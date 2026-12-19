@@ -21,23 +21,23 @@
  */
 
 import cytoscape from "cytoscape";
-import cytoscapeStyles from "../cytoscapeStyles.js";
-import { deserializeGraph } from "../contexts/map/domain/graphOps.js";
-import { TEST_ICON_SVG } from "../constants/testAssets.js";
-import { GRAYSCALE_IMAGES } from "../config/features.js";
+import cytoscapeStyles from "./stylesheet.js";
+import { deserializeGraph } from "../../contexts/map/domain/graphOps.js";
+import { TEST_ICON_SVG } from "../../constants/testAssets.js";
+import { GRAYSCALE_IMAGES } from "../../config/features.js";
 import { 
   preprocessImageToGrayscale, 
   getCachedGrayscaleImage, 
   shouldProcessForGrayscale,
   clearGrayscaleCache as clearGrayscaleCacheUtil
-} from "../utils/grayscaleUtils.js";
-import { getCdnBaseUrl } from "../utils/cdnHelpers.js";
-import { loadImageWithFallback, imageCache, getDefaultPlaceholderSvg, ensureDefaultPlaceholderLoaded, onDefaultPlaceholderLoaded } from "../utils/imageLoader.js";
-import { printDebug } from "../utils/debug.js"; // printWarn
-import { setCyFlag } from "./cyFlags.js";
-import { installAppearOnAdd } from '../anim/appear.js';
-import { isSearchInProgress, isCurrentSearchSelection, getCurrentSearchIds } from '../search/searchHighlighter.js';
-import { ensure as ensureOverlays, refreshPositions as refreshOverlayPositions, attach as attachOverlayManager, detach as detachOverlayManager, setNoteCountsVisible } from './overlayManager.js';
+} from "../images/grayscale.js";
+import { getCdnBaseUrl } from "../cdn/cdnMapLoader.js";
+import { loadImageWithFallback, imageCache, getDefaultPlaceholderSvg, ensureDefaultPlaceholderLoaded, onDefaultPlaceholderLoaded } from "../cdn/imageLoader.js";
+import { printDebug } from "../../utils/debug.js"; // printWarn
+import { setCyFlag } from "./flags.js";
+import { installAppearOnAdd } from './appearAnimation.js';
+import { isSearchInProgress, isCurrentSearchSelection, getCurrentSearchIds } from './searchHighlighter.js';
+import { ensure as ensureOverlays, refreshPositions as refreshOverlayPositions, attach as attachOverlayManager, detach as detachOverlayManager, setNoteCountsVisible } from './overlays.js';
 
 // Track pending image loads to prevent duplicate requests
 const pendingImageLoads = new Set();
@@ -926,10 +926,10 @@ export function wireEvents(cy, callbacks, mode = 'editing') {
 export const clearGrayscaleCache = clearGrayscaleCacheUtil;
 
 // Re-export hasPendingGrayscaleConversions for backward compatibility
-export { hasPendingGrayscaleConversions } from '../utils/grayscaleUtils.js';
+export { hasPendingGrayscaleConversions } from '../images/grayscale.js';
 
 // Re-export updateCompletedGrayscaleImages for backward compatibility  
-export { updateCompletedGrayscaleImages } from '../utils/grayscaleUtils.js';
+export { updateCompletedGrayscaleImages } from '../images/grayscale.js';
 
 // Force immediate image update for a specific node
 export async function forceNodeImageUpdate(nodeId, imagePath, mapName, cdnBaseUrl, immediateImageUrl = null) {

@@ -20,7 +20,7 @@
 //   setTimeout in App.jsx fires after the animation is complete.
 
 import { describe, test, expect } from '@jest/globals';
-import styles from './cytoscapeStyles.js';
+import styles from './stylesheet.js';
 
 function findRule(selectorSubstring) {
   return styles.find(r => r.selector && r.selector.includes(selectorSubstring));

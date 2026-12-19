@@ -12,7 +12,7 @@
  * - Keep node label wrap/width aligned with NodeColorPicker/controls UX.
  */
 
-import { COLORS, NODE_SIZES, BORDER, RESIZE_TRANSITION_MS } from "./styles/tokens.js";
+import { COLORS, NODE_SIZES, BORDER, RESIZE_TRANSITION_MS } from "../../styles/tokens.js";
 
 // Parent container (holder) – invisible, grabbable, carries the domain ID.
 const entryParentBase = {

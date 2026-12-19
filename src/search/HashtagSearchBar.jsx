@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useHashtagIndex } from './useHashtagIndex';
-import { applySearchSelection } from './searchHighlighter';
+import { applySearchSelection } from '../adapters/cytoscape/searchHighlighter';
 import { useSearchUI } from './useSearchUI';
 import { tokenizeQuery } from '../contexts/search/domain/hashtags';
 

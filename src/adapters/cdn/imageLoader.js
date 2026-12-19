@@ -12,9 +12,9 @@
  * - primePlaceholder(mapName, cdnBaseUrl)
  */
 
-import { printDebug, printWarn } from "../utils/debug.js";
-import { getCdnBaseUrl, buildCdnUrl, buildAlternativeBaseUrls } from './cdnHelpers.js';
-import { blobToDataUrl, blobToThumbnailDataUrl } from './imageUtils.js';
+import { printDebug, printWarn } from "../../utils/debug.js";
+import { getCdnBaseUrl, buildCdnUrl, buildAlternativeBaseUrls } from './cdnMapLoader.js';
+import { blobToDataUrl, blobToThumbnailDataUrl } from '../images/imageProcessing.js';
 
 // Storage keys
 const IMAGE_CACHE_KEY = 'shipLogImageCache';

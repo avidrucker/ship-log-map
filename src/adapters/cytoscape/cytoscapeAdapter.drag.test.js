@@ -6,8 +6,8 @@
 // each frame.
 import { describe, test, expect } from '@jest/globals';
 import cytoscape from 'cytoscape';
-import { buildElementsFromDomain, wireEvents } from './cyAdapter.js';
-import { TEST_ICON_SVG } from '../constants/testAssets.js';
+import { buildElementsFromDomain, wireEvents } from './cytoscapeAdapter.js';
+import { TEST_ICON_SVG } from '../../constants/testAssets.js';
 
 const graph = {
   mapName: 't', cdnBaseUrl: '', notes: {},

@@ -7,7 +7,7 @@
     "src/appStateReducer.js",
     "src/contexts/map/domain/mapValidation.js",
     "src/contexts/map/domain/graphOps.js",
-    "src/graph/overlayManager.js",
+    "src/adapters/cytoscape/overlays.js",
     "src/hooks/useUndo.js",
     "src/hooks/useVisited.js",
     "src/hooks/useNoteViewingState.js",
@@ -16,9 +16,9 @@
     "src/contexts/search/domain/hashtags.js",
     "src/search/useHashtagIndex.js",
     "src/contexts/map/domain/rotation.js",
-    "src/utils/cdnHelpers.js",
-    "src/utils/visitedStore.js",
-    "src/persistence/index.js"
+    "src/adapters/cdn/cdnMapLoader.js",
+    "src/adapters/storage/visitedStore.js",
+    "src/adapters/storage/localStorageRepository.js"
   ],
   "ignoreStatic": true,
   "concurrency": 2,

@@ -66,18 +66,18 @@ import { useCytoscapeInstance } from "./useCytoscapeInstance";
 import { appStateReducer, initialAppState, ACTION_TYPES } from "./appStateReducer";
 import { ZOOM_TO_SELECTION, DEBUG_LOGGING, DEV_MODE, GRAYSCALE_IMAGES, CAMERA_INFO_HIDDEN } from "./config/features.js";
 import { RESIZE_TRANSITION_MS } from "./styles/tokens.js";
-import { handleLoadFromCdn, setCdnBaseUrl, getCdnBaseUrl } from "./utils/cdnHelpers.js"; // getMapUrlFromQuery, clearQueryParams
+import { handleLoadFromCdn, setCdnBaseUrl, getCdnBaseUrl } from "./adapters/cdn/cdnMapLoader.js"; // getMapUrlFromQuery, clearQueryParams
 import BgImageModal from "./components/BgImageModal.jsx";
 import { useBgImageState } from "./bg/useBgImageState";
-// import { loadImageWithFallback } from "./utils/imageLoader.js";
-// import { dataUrlOrBlobToWebpDataUrl } from "./utils/imageUtils.js"
+// import { loadImageWithFallback } from "./adapters/cdn/imageLoader.js";
+// import { dataUrlOrBlobToWebpDataUrl } from "./adapters/images/imageProcessing.js"
 // import { serializeGraph } from "./contexts/map/domain/graphOps.js";
 import { normalizeGraphData, hydrateCoordsIfMissing } from "./contexts/map/domain/mapNormalization.js";
 
 // 🚀 New imports: centralized persistence + edge id helper
-import { saveToLocal, loadFromLocal, saveModeToLocal, loadModeFromLocal, saveUndoStateToLocal, loadUndoStateFromLocal, saveMapNameToLocal, loadMapNameFromLocal, loadUniversalMenuCollapsed, loadGraphControlsCollapsed, loadCameraInfoCollapsed, saveUniversalMenuCollapsed, saveGraphControlsCollapsed, saveCameraInfoCollapsed } from "./persistence/index.js";
+import { saveToLocal, loadFromLocal, saveModeToLocal, loadModeFromLocal, saveUndoStateToLocal, loadUndoStateFromLocal, saveMapNameToLocal, loadMapNameFromLocal, loadUniversalMenuCollapsed, loadGraphControlsCollapsed, loadCameraInfoCollapsed, saveUniversalMenuCollapsed, saveGraphControlsCollapsed, saveCameraInfoCollapsed } from "./adapters/storage/localStorageRepository.js";
 // Add new persistence imports
-import { loadOrientationFromLocal, saveOrientationToLocal, loadCompassVisibleFromLocal, saveCompassVisibleToLocal } from './persistence/index.js';
+import { loadOrientationFromLocal, saveOrientationToLocal, loadCompassVisibleFromLocal, saveCompassVisibleToLocal } from './adapters/storage/localStorageRepository.js';
 // renameNode moved to useNoteDataMutations hook
 import { printDebug, printWarn } from "./utils/debug.js";
 // import { rotateNodesAndCompass } from './contexts/map/domain/rotation.js';  // REFACTOR STEP 1: Removed rotateCompassOnly - now using graphOps.handleRotateRight
@@ -116,7 +116,7 @@ import { makeVisitedLookup } from './contexts/exploration/domain/visitedLookup.j
 
 import HelpModal from "./components/HelpModal.jsx";
 
-import { cacheGraphImages } from './swRegistration';
+import { cacheGraphImages } from './adapters/browser/serviceWorker';
 
 import { getNotesForTarget, hasContent } from './contexts/map/domain/notes.js';
 
@@ -204,7 +204,7 @@ function App() {
   // ready on the first double-click without an async await in the hot path.
   const overlayManagerRef = useRef(null);
   useEffect(() => {
-    import('./graph/overlayManager.js').then(m => { overlayManagerRef.current = m; });
+    import('./adapters/cytoscape/overlays.js').then(m => { overlayManagerRef.current = m; });
   }, []);
   // Per-node resize timer map: nodeId → timerId. Allows cancelling an in-flight
   // re-attach if the user double-clicks the same node again before the timer fires.
@@ -585,7 +585,7 @@ function App() {
   useEffect(() => {
     // Clear grayscale cache if feature is disabled
     if (!GRAYSCALE_IMAGES) {
-      import('./graph/cyAdapter.js').then(({ clearGrayscaleCache }) => {
+      import('./adapters/cytoscape/cytoscapeAdapter.js').then(({ clearGrayscaleCache }) => {
         clearGrayscaleCache();
       });
     }

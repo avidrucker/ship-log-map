@@ -1,5 +1,5 @@
 // src/utils/imageUtils.js
-import { printDebug } from '../utils/debug.js';
+import { printDebug } from '../../utils/debug.js';
 
 /**
  * Image Utilities
@@ -208,7 +208,7 @@ export async function saveImageFiles(nodeId, processedImage, mapName = null, dir
     const fullSizeDataUrl = await blobToDataUrl(processedImage.fullSizeBlob);
     printDebug(`📊 Image sizes - Thumbnail: ${thumbnailDataUrl.length} chars, Full: ${fullSizeDataUrl.length} chars`);
 
-    const { imageCache } = await import('./imageLoader.js');
+    const { imageCache } = await import('../cdn/imageLoader.js');
     const cacheKey = `${actualMapName}:${imageFilename}`;
     imageCache.set(cacheKey, thumbnailDataUrl);
     printDebug(`💾 Cached thumbnail for: ${cacheKey} (${thumbnailDataUrl.length} chars)`);

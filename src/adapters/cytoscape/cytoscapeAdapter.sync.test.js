@@ -5,8 +5,8 @@
 // they must not make the structural diff think nodes were added or removed.
 import { describe, test, expect } from '@jest/globals';
 import cytoscape from 'cytoscape';
-import { buildElementsFromDomain, syncElements, updateOverlays } from './cyAdapter.js';
-import { TEST_ICON_SVG } from '../constants/testAssets.js';
+import { buildElementsFromDomain, syncElements, updateOverlays } from './cytoscapeAdapter.js';
+import { TEST_ICON_SVG } from '../../constants/testAssets.js';
 
 function makeGraph() {
   return {

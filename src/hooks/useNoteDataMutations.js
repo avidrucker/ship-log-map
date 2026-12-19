@@ -84,7 +84,7 @@ export function useNoteDataMutations({
 
     // Force immediate visual update in Cytoscape
     // Dynamic import to avoid circular imports
-    import('../graph/cyAdapter.js').then(({ forceNodeImageUpdate }) => {
+    import('../adapters/cytoscape/cytoscapeAdapter.js').then(({ forceNodeImageUpdate }) => {
       forceNodeImageUpdate(nodeId, imagePath, mapName, cdnBaseUrl, immediateImageUrl)
         .then(success => {
           if (success) {

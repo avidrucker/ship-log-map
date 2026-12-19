@@ -1,6 +1,6 @@
 // src/components/ReadingModal.jsx
 import React, { useEffect } from 'react';
-import { getDefaultPlaceholderSvg } from '../utils/imageLoader.js';
+import { getDefaultPlaceholderSvg } from '../adapters/cdn/imageLoader.js';
 import { TEST_ICON_SVG } from '../constants/testAssets.js';
 
 function ReadingModal({ isOpen, onClose, nodes = [], notes = {}, cdnBaseUrl = '', mapName = '', getCy = null }) {

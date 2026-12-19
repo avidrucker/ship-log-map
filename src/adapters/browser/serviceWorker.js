@@ -1,6 +1,6 @@
 // src/swRegistration.js
 
-import swLogger from './utils/swLogger';
+import swLogger from './serviceWorkerLogger';
 
 // -- internal: safe postMessage to the active SW controller
 function postToSW(msg) {

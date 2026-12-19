@@ -2,8 +2,8 @@
 // handleLoadFromCdn: success / failure flows and the shared in-flight ref.
 // The original suite only exercised the early-return guards (mutation score 1%).
 import { jest } from '@jest/globals';
-import { handleLoadFromCdn, buildCdnUrl, buildAlternativeBaseUrls, validateCdnUrl } from './cdnHelpers.js';
-import { ACTION_TYPES } from '../appStateReducer.js';
+import { handleLoadFromCdn, buildCdnUrl, buildAlternativeBaseUrls, validateCdnUrl } from './cdnMapLoader.js';
+import { ACTION_TYPES } from '../../appStateReducer.js';
 
 const MAP_JSON = {
   nodes: [{ id: 'A', title: 'A', x: 1, y: 2 }], edges: [], notes: {},

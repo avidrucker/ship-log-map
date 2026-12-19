@@ -1,6 +1,6 @@
 import { jest } from '@jest/globals';
-import { handleLoadFromCdn } from './cdnHelpers.js';
-import { ACTION_TYPES } from '../appStateReducer.js';
+import { handleLoadFromCdn } from './cdnMapLoader.js';
+import { ACTION_TYPES } from '../../appStateReducer.js';
 
 afterEach(() => {
   jest.restoreAllMocks();

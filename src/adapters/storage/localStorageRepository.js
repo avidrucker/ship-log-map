@@ -17,7 +17,7 @@
  * - Keep schema versioning in mind; use rumorMapValidation on load paths.
  */
 
-import { deserializeGraph, serializeGraph } from "../contexts/map/domain/graphOps.js";
+import { deserializeGraph, serializeGraph } from "../../contexts/map/domain/graphOps.js";
 
 const STORAGE_KEY = "ship_log_map_v1";
 const VALID_MODES = ['editing', 'playing'];

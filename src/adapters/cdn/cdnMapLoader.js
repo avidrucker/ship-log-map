@@ -12,10 +12,10 @@
  */
 
 // Import printDebug from utils/debug.js
-import { printDebug } from '../utils/debug.js';
+import { printDebug } from '../../utils/debug.js';
 
 import { loadImageWithFallback } from './imageLoader.js';
-import { dataUrlOrBlobToWebpDataUrl } from './imageUtils.js';
+import { dataUrlOrBlobToWebpDataUrl } from '../images/imageProcessing.js';
 
 // Helper to get map URL from query parameters
 export function getMapUrlFromQuery() {

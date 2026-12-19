@@ -11,7 +11,7 @@ import {
   saveGraphControlsCollapsed, loadGraphControlsCollapsed,
   saveCameraInfoCollapsed, loadCameraInfoCollapsed,
   saveLastQueryParamsToLocal, loadLastQueryParamsFromLocal,
-} from './index.js';
+} from './localStorageRepository.js';
 
 const graph = () => ({
   nodes: [{ id: 'A', title: 'A', x: 10, y: -5, size: 'large', color: 'blue', imageUrl: 'a.png' }],

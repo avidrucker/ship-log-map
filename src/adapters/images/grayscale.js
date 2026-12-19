@@ -1,5 +1,5 @@
 // src/utils/grayscaleUtils.js
-import { printDebug } from "./debug.js";
+import { printDebug } from "../../utils/debug.js";
 
 /**
  * Grayscale Pipeline
