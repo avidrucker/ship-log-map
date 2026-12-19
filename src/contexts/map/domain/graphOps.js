@@ -1,22 +1,16 @@
-// src/graph/ops.js
+// src/contexts/map/domain/graphOps.js
 
 /**
- * Graph Operations (pure data transforms)
+ * Map document helpers (pure).
  *
- * Responsibilities
- * - CRUD and batch transforms for nodes/edges independent of rendering layer.
- * - Spatial utilities (e.g., rotate, translate, align), id generation,
- *   normalization helpers used by App/reducer and tests.
+ * - edgeId(source, target)            the "<source>__<target>" edge id scheme
+ * - normalizeGraph(graph)             fill in a complete map document
+ * - generateIdFromTitle / findUniqueId  node ids derived from titles
+ * - renameNode(graph, id, title)      rename, migrating edges and notes to the new id
+ * - serializeGraph / deserializeGraph the saved JSON format
  *
- * Exports (examples)
- * - addNode(nodes, newNode)
- * - addEdge(edges, newEdge)
- * - deleteNodes(nodes, edges, ids)
- * - rotateNodes90Clockwise(nodes), incrementOrientationBy90(orientation)
- *
- * Gotchas
- * - Functions are PURE; do not reach into Cytoscape or window.
- * - Validate coordinates and skip malformed nodes gracefully.
+ * Editing operations (add/move/delete/connect/…) live in mapEdits.js.
+ * Functions are PURE; they never touch Cytoscape or window.
  */
 
 import { TEST_ICON_SVG } from "../../../shared/testAssets.js";
@@ -41,16 +35,6 @@ export function normalizeGraph(graph) {
     ? graph.bgImage
     : { included: false, imageUrl: "", x: 0, y: 0, scale: 100, opacity: 100, visible: false };
   return { nodes, edges, notes, mode, mapName, cdnBaseUrl, orientation, compassVisible, bgImage };
-}
-
-// Add node
-export function addNode(graph, { id, title, x, y, size = "regular", color = "gray", imageUrl = TEST_ICON_SVG }) {
-  const g = normalizeGraph(graph);
-  if (g.nodes.find(n => n.id === id)) return g; // no-op if exists
-  return {
-    ...g,
-    nodes: [...g.nodes, { id, title, x, y, size, color, imageUrl }]
-  };
 }
 
 // Helper: Generate a valid ID from title text
@@ -86,24 +70,6 @@ export function findUniqueId(graph, baseId, excludeId = null) {
   }
   
   return candidateId;
-}
-
-// Remove node and connected edges
-export function removeNodeAndEdges(graph, nodeId) {
-  const g = normalizeGraph(graph);
-  const doomed = new Set([nodeId]);
-  const edges = g.edges.filter(e => {
-    const incident = e.source === nodeId || e.target === nodeId;
-    if (incident) doomed.add(e.id || edgeId(e.source, e.target));
-    return !incident;
-  });
-  return {
-    ...g,
-    nodes: g.nodes.filter(n => n.id !== nodeId),
-    edges,
-    // Drop the node's notes and the notes of its removed edges (no orphans).
-    notes: Object.fromEntries(Object.entries(g.notes).filter(([k]) => !doomed.has(k)))
-  };
 }
 
 // Rename node title and update ID to match, with cascade updates
@@ -200,60 +166,6 @@ export function renameNode(graph, nodeId, newTitle) {
   };
 }
 
-// Set/patch node meta
-export function setNodeMeta(graph, nodeId, patch) {
-  const g = normalizeGraph(graph);
-  return {
-    ...g,
-    nodes: g.nodes.map(n => (n.id === nodeId ? { ...n, ...patch } : n))
-  };
-}
-
-// Add or replace an edge (id derived from endpoints)
-export function connectNodes(graph, source, target, direction = "forward") {
-  const g = normalizeGraph(graph);
-  const id = edgeId(source, target);
-  const nextEdges = g.edges.filter(e => edgeId(e.source, e.target) !== id);
-  nextEdges.push({ id, source, target, direction });
-  return { ...g, edges: nextEdges };
-}
-
-// Remove an edge (by id or by pair)
-export function disconnectNodes(graph, idOrPair) {
-  const g = normalizeGraph(graph);
-  let predicate;
-
-  if (typeof idOrPair === "string") {
-    const id = idOrPair;
-    predicate = (e) => (e.id ? e.id !== id : edgeId(e.source, e.target) !== id);
-  } else if (idOrPair && idOrPair.source && idOrPair.target) {
-    const id = edgeId(idOrPair.source, idOrPair.target);
-    predicate = (e) => (e.id ? e.id !== id : edgeId(e.source, e.target) !== id);
-  } else {
-    return g;
-  }
-
-  return { ...g, edges: g.edges.filter(predicate) };
-}
-
-// Patch edge meta by id (or by pair)
-export function setEdgeMeta(graph, idOrPair, patch) {
-  const g = normalizeGraph(graph);
-  const match = (e) => {
-    if (typeof idOrPair === "string") {
-      return (e.id ? e.id === idOrPair : edgeId(e.source, e.target) === idOrPair);
-    }
-    if (idOrPair && idOrPair.source && idOrPair.target) {
-      return edgeId(e.source, e.target) === edgeId(idOrPair.source, idOrPair.target);
-    }
-    return false;
-  };
-  return {
-    ...g,
-    edges: g.edges.map(e => (match(e) ? { ...e, ...patch, id: e.id || edgeId(e.source, e.target) } : e))
-  };
-}
-
 // Serialization helpers
 export function serializeGraph(graph) {
   const g = normalizeGraph(graph);
@@ -286,7 +198,6 @@ export function serializeGraph(graph) {
   }
   return JSON.stringify(out, null, 2);
 }
-
 
 // Accepts an object (already parsed) or a string
 export function deserializeGraph(input) {

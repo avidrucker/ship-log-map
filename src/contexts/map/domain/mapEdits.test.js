@@ -39,9 +39,14 @@ describe('node edits', () => {
     expect(makeUntitledNode(taken, { x: 0, y: 0 }).id).toBe('untitled3');
   });
 
-  test('appendNode adds at the end', () => {
+  test('control: appendNode adds a new id at the end', () => {
     const next = appendNode(g(), { id: 'D' });
     expect(next.nodes.map(n => n.id)).toEqual(['A', 'B', 'C', 'D']);
+  });
+
+  test('appendNode with an id that already exists changes nothing (same object)', () => {
+    const before = g();
+    expect(appendNode(before, { id: 'B', title: 'dup' })).toBe(before);
   });
 
   test('setNodeSize and setNodesColor touch only the named nodes', () => {

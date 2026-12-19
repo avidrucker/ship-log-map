@@ -11,8 +11,6 @@
   "normalizeGraph_100":  { "p50_ms": 0.004 },
   "normalizeGraph_500":  { "p50_ms": 0.004 },
   "serdeGraph_100n":     { "p50_ms": 0.764 },
-  "addNode_100n":        { "p50_ms": 0.014 },
-  "removeNode_100n":     { "p50_ms": 0.029 },
   "getSuggestions_word_50n":    { "p50_ms": 0.013 },
   "getSuggestions_hashtag_50n": { "p50_ms": 0.011 },
   "getSuggestions_word_100n":   { "p50_ms": 0.013 },
