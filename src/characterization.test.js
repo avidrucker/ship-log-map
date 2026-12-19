@@ -51,7 +51,7 @@ function compute() {
     notes: [getNotesForTarget(graph, 'Alpha'), getNotesForTarget(graph, 'nope'), hasContent(graph, 'Alpha'), hasContent(graph, 'Beta')],
     visited: ['Alpha', 'Beta', 'Alpha__Beta'].map(id => [id, typeof vis === 'function' ? vis(id) : (vis.isVisited?.(id) ?? vis[id])]),
     bgTransform: bgCssTransform({ panX: 10, panY: -5, zoom: 2, tx: 3, ty: 4, s: 1.5 }),
-    images: [generateImageFilename('Alpha', 'abc', 'png'), generateImageFilename('Alpha', 'abc', 'webp', 'thumb'),
+    images: [generateImageFilename('Alpha', 'abc', 'png'), generateImageFilename('Alpha', 'abc', 'webp', 'thumbnail'),
       generateImagePath('golden', 'f.png'), getNodeImageUrl('Alpha', 'alpha.png'), getNodeImageUrl('Alpha', '')],
     serialized: JSON.parse(serializeGraph(graph)),
     deserialized: deserializeGraph(serializeGraph(graph)),

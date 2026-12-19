@@ -914,7 +914,7 @@
   "bgTransform": "translate(16px, 3px) scale(3)",
   "images": [
     "Alpha_abc.png",
-    "Alpha_abc.webp",
+    "Alpha_abc_thumb.webp",
     "golden/f.png",
     "alpha.png",
     ""
