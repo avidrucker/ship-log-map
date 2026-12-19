@@ -64,3 +64,41 @@ describe('syncElements structural diff ignores overlay badges', () => {
     expect(removedOnNoopSync(cy, g, 'playing')).toEqual([]);
   });
 });
+
+// Perf: the data-only path must write data only to elements whose data changed.
+// Each write fires a 'data' event, and the overlay manager refreshes every badge on
+// each 'data' event on an entry-parent, so writing all N elements costs O(N × badges).
+describe('syncElements data-only path writes only changed elements', () => {
+  function dataEventIds(cy, graph) {
+    const ids = [];
+    cy.on('data', evt => ids.push(evt.target.id()));
+    syncElements(cy, graph, { mode: 'editing' });
+    return ids;
+  }
+
+  test('no-op sync fires no data events', () => {
+    const g = makeGraph();
+    const cy = mount(g, {}, 'editing');
+    expect(dataEventIds(cy, g)).toEqual([]);
+  });
+
+  test('control: changing one node size writes that node and no other domain element', () => {
+    const g = makeGraph();
+    const cy = mount(g, {}, 'editing');
+    const g2 = { ...g, nodes: g.nodes.map(n => (n.id === 'A' ? { ...n, size: 'double' } : n)) };
+    const ids = dataEventIds(cy, g2);
+    expect(ids.length).toBeGreaterThan(0);
+    expect(ids.every(id => id === 'A' || id.startsWith('A__'))).toBe(true);
+    expect(cy.getElementById('A').data('size')).toBe('double');
+    expect(cy.getElementById('B').data('size')).toBe('regular');
+  });
+
+  test('control: changing an edge direction updates that edge', () => {
+    const g = makeGraph();
+    const cy = mount(g, {}, 'editing');
+    const g2 = { ...g, edges: [{ ...g.edges[0], direction: 'backward' }] };
+    const ids = dataEventIds(cy, g2);
+    expect(ids).toContain('A__B');
+    expect(cy.getElementById('A__B').data('direction')).toBe('backward');
+  });
+});
