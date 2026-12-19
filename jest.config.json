@@ -3,18 +3,41 @@
   "globals": {
     "__DEV__": true
   },
-  "transform": {},
+  "transform": {
+    "\\.jsx$": [
+      "babel-jest",
+      {
+        "babelrc": false,
+        "configFile": false,
+        "presets": [
+          [
+            "@babel/preset-react",
+            {
+              "runtime": "automatic"
+            }
+          ]
+        ]
+      }
+    ]
+  },
   "testMatch": [
     "**/__tests__/**/*.js",
-    "**/?(*.)+(spec|test).js"
+    "**/?(*.)+(spec|test).js",
+    "**/?(*.)+(spec|test).jsx"
   ],
   "testPathIgnorePatterns": [
     "<rootDir>/node_modules/",
     "<rootDir>/e2e/",
     "\\.bench\\.test\\.js$"
   ],
-  "setupFilesAfterEnv": ["<rootDir>/src/setupTests.js"],
+  "setupFilesAfterEnv": [
+    "<rootDir>/src/setupTests.js"
+  ],
   "moduleNameMapper": {
-    "^(\\.{1,2}/.*)\\.js$": "$1"
-  }
+    "^(\\.{1,2}/.*)\\.js$": "$1",
+    "\\.(css|svg|png|jpe?g|webp)$": "<rootDir>/test-support/fileStub.js"
+  },
+  "extensionsToTreatAsEsm": [
+    ".jsx"
+  ]
 }

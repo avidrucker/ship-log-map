@@ -4,7 +4,7 @@
 // without React overhead. Excluded from `npm test`; run via `npm run perf`.
 
 import { bench, printBenchResult, printBenchHeader, printBenchFooter } from './bench.js';
-import { extractHashtagsFromText } from '../search/hashtagUtils.js';
+import { extractHashtagsFromText } from '../contexts/search/domain/hashtags.js';
 
 const STOP_WORDS = new Set(['a', 'an', 'of', 'in', 'at', 'on', 'to']);
 
