@@ -19,7 +19,9 @@
     "e2e:perf": "playwright test e2e/perf.spec.js --reporter=list",
     "mutate": "stryker run",
     "test:vitest": "vitest run",
-    "e2e:churn": "playwright test e2e/render-churn.spec.js --reporter=list"
+    "e2e:churn": "playwright test e2e/render-churn.spec.js --reporter=list",
+    "e2e:regression": "playwright test e2e/regression.spec.js --reporter=list",
+    "e2e:ci": "playwright test e2e/smoke.spec.js e2e/render-churn.spec.js e2e/regression.spec.js --reporter=list"
   },
   "dependencies": {
     "cytoscape": "^3.35.1",
@@ -28,6 +30,7 @@
     "tachyons": "^4.12.0"
   },
   "devDependencies": {
+    "@babel/preset-react": "^7.29.17",
     "@eslint/js": "^9.30.1",
     "@jest/globals": "^29.7.0",
     "@playwright/test": "^1.52.0",
