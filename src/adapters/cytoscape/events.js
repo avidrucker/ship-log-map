@@ -1,0 +1,258 @@
+// src/adapters/cytoscape/events.js
+// Wires Cytoscape pointer/selection/drag events to app callbacks.
+// (Split verbatim out of cytoscapeAdapter.js; see that file for the adapter overview.)
+
+import { printDebug } from "../../shared/debug.js";
+import { setCyFlag } from "./flags.js";
+import { isSearchInProgress, isCurrentSearchSelection, getCurrentSearchIds } from "./searchHighlighter.js";
+import { refreshPositions as refreshOverlayPositions } from "./overlays.js";
+
+export function wireEvents(cy, callbacks, mode = 'editing') {
+  printDebug(`🔌 [cyAdapter] Wiring events (parent-only) mode=${mode}`);
+  
+  if (cy.__eventsWired) { 
+    printDebug('⚠️ [cyAdapter] Events already wired on this instance, skipping duplicate wire');
+    return () => {};
+  }
+  cy.__eventsWired = true;
+  
+  const { onNodeSelectionChange, onEdgeSelectionChange, onNodeClick, onEdgeClick, onNodeDoubleClick, onEdgeDoubleClick, onBackgroundClick, onNodeMove } = callbacks;
+
+  // Create wrapper functions that call .current:
+  const handleNodeSelect = () => {
+    const selectedNodes = cy.$('node:selected').map(n => n.id());
+    if (onNodeSelectionChange?.current) {
+      onNodeSelectionChange.current(selectedNodes);
+    }
+  };
+
+  const handleEdgeSelect = () => {
+    const selectedEdges = cy.$('edge:selected').map(e => e.id());
+    if (onEdgeSelectionChange?.current) {
+      onEdgeSelectionChange.current(selectedEdges);
+    }
+  };
+
+  const handleNodeClick = (evt) => {
+    const node = evt.target;
+    if (onNodeClick?.current) {
+      onNodeClick.current(node.id());
+    }
+  };
+
+  const handleEdgeClick = (evt) => {
+    const edge = evt.target;
+    if (onEdgeClick?.current) {
+      onEdgeClick.current(edge.id());
+    }
+  };
+
+  const handleNodeDoubleClick = (evt) => {
+    const node = evt.target;
+    if (onNodeDoubleClick?.current) {
+      onNodeDoubleClick.current(node.id());
+    }
+  };
+
+  const handleEdgeDoubleClick = (evt) => {
+    const edge = evt.target;
+    if (onEdgeDoubleClick?.current) {
+      onEdgeDoubleClick.current(edge.id());
+    }
+  };
+
+  const handleBackgroundClick = () => {
+    if (onBackgroundClick?.current) {
+      onBackgroundClick.current();
+    }
+  };
+
+  const handleNodeMove = (evt) => {
+    const node = evt.target;
+    const pos = node.position();
+    if (onNodeMove?.current) {
+      onNodeMove.current(node.id(), pos);
+    }
+  };
+
+  // OPTIMIZED (cache child reference, batch class changes):
+  const syncParentStateToChild = (parent) => {
+    const parentId = parent.id();
+    const entryChildId = `${parentId}__entry`;
+    const child = cy.getElementById(entryChildId);
+    if (child.empty()) return;
+    
+    // ✅ Get state once
+    const isSelected = parent.selected();
+    const isActive = parent.grabbed() || parent.active();
+    
+    // ✅ Batch class changes
+    cy.startBatch();
+    if (isSelected) child.addClass('parent-selected'); 
+    else child.removeClass('parent-selected');
+    if (isActive) child.addClass('parent-active'); 
+    else child.removeClass('parent-active');
+    cy.endBatch();
+  };
+
+  cy.nodes('.entry-parent').forEach(syncParentStateToChild);
+
+    cy.on('select unselect', 'node.entry-parent', (evt) => {
+    const parent = evt.target; 
+    syncParentStateToChild(parent);
+
+    printDebug(`🎯 ${evt.type} event: ${parent.id()}, search in progress: ${isSearchInProgress()}, current search IDs: [${getCurrentSearchIds().join(', ')}]`);
+
+    if (evt.type === 'unselect') {
+      printDebug(`❌ UNSELECT EVENT: ${parent.id()}`);
+      printDebug(`❌ Stack trace:`, new Error().stack);
+      printDebug(`❌ Search in progress: ${isSearchInProgress()}`);
+      printDebug(`❌ Current search IDs: [${getCurrentSearchIds().join(', ')}]`);
+    }
+
+    if (evt.type === 'select' && !isSearchInProgress()) {
+      setTimeout(() => {
+        const selectedNodes = cy.$('node.entry-parent:selected');
+        const isSearchRelatedSelection = selectedNodes.some(n => isCurrentSearchSelection(n.id()));
+        
+        printDebug(`🧹 Selection check: search-related=${isSearchRelatedSelection}`);
+        
+        if (!isSearchRelatedSelection) {
+          printDebug(`🧹 CLEARING search highlights - non-search selection detected`);
+          cy.elements('.search-glow').removeClass('search-glow');
+        } else {
+          printDebug(`🧹 NOT clearing search highlights - maintaining search selection`);
+        }
+      }, 10);
+    }
+
+    // ✅ Use ref to call current callback
+    handleNodeSelect();
+  });
+
+  cy.on('select unselect', 'edge', (evt) => {
+    if (evt.type === 'select' && !evt.target.hasClass('search-glow')) {
+      cy.elements('.search-glow').removeClass('search-glow');
+    }
+    // ✅ Use ref to call current callback
+    handleEdgeSelect();
+  });
+
+  // Drag state -> also flag dragging so updateOverlays() only repositions
+  // grab/free only: 'drag' fires on every mousemove and carries no state change.
+  cy.on('grab free', 'node.entry-parent', (evt) => {
+    syncParentStateToChild(evt.target);
+    setCyFlag(cy, '_overlay_dragging', evt.type === 'grab');
+  });
+
+  if (mode === 'playing') {
+    cy.on('select', (evt) => {
+      if (isSearchInProgress()) {
+        printDebug(`🎮 Playing mode: ignoring select event during search for ${evt.target.id()}`);
+        return;
+      }
+      if (evt.target.isNode() || evt.target.isEdge()) {
+        const selected = evt.target; 
+        setTimeout(() => { 
+          cy.elements().not(selected).unselect(); 
+        }, 0);
+      }
+    });
+  }
+
+  cy.on('tap', 'node.entry-parent', (evt) => {
+    if (mode === 'playing') {
+      const node = evt.target;
+      const wasSelected = node.selected();
+      
+      // Call click handler BEFORE toggling selection so viewer can close first
+      handleNodeClick(evt);
+      
+      setTimeout(() => {
+        if (wasSelected) node.unselect();
+        else {
+          cy.elements().unselect();
+          node.select();
+        }
+      }, 0);
+      return;
+    }
+    handleNodeClick(evt);
+  });
+
+  cy.on('tap', 'edge', (evt) => {
+    if (mode === 'playing') {
+      const e = evt.target; const was = e.selected();
+      setTimeout(() => { if (was) e.unselect(); else handleEdgeClick(evt); }, 0); 
+      return;
+    }
+    handleEdgeClick(evt);
+  });
+  
+  cy.on('tap', (evt) => { 
+    if (evt.target === cy) { 
+      cy.elements().unselect(); 
+      cy.elements('.search-glow').removeClass('search-glow');
+      handleBackgroundClick(); 
+    } 
+  });
+
+  cy.on('dbltap', 'node.entry-parent', (evt) => { if (mode !== 'editing') return; handleNodeDoubleClick(evt); });
+  cy.on('dbltap', 'edge', (evt) => { if (mode !== 'editing') return; handleEdgeDoubleClick(evt); });
+
+  // Drag end updates position (only parents are draggable)
+  cy.on('dragfree', 'node.entry-parent', (evt) => {
+    syncParentStateToChild(evt.target);
+    handleNodeMove(evt);
+    refreshOverlayPositions(cy);
+  });
+
+  const container = cy.container();
+
+  function handleCameraUpdate(source) {
+    printDebug(`Camera update triggered by: ${source}`);
+  }
+
+  function mouseupHandler() { handleCameraUpdate('mouseup'); }
+  container.addEventListener('mouseup', mouseupHandler);
+
+  let wheelTimer = null;
+  function debouncedWheelHandler() {
+    if (wheelTimer) clearTimeout(wheelTimer);
+    wheelTimer = setTimeout(() => {
+      handleCameraUpdate('wheel');
+      wheelTimer = null;
+    }, 200);
+  }
+  container.addEventListener('wheel', debouncedWheelHandler, { passive: true });
+
+  function touchEndHandler() { handleCameraUpdate('touchend'); }
+  container.addEventListener('touchend', touchEndHandler);
+
+  let touchMoveTimer = null;
+  function debouncedTouchMoveHandler() {
+    if (touchMoveTimer) clearTimeout(touchMoveTimer);
+    touchMoveTimer = setTimeout(() => {
+      handleCameraUpdate('touchmove');
+      touchMoveTimer = null;
+    }, 120);
+  }
+  container.addEventListener('touchmove', debouncedTouchMoveHandler, { passive: true });
+
+  // add pointer styles to nodes and edges
+  cy.on('mouseover', 'node.entry-parent, edge', (evt) => { evt.cy.container().style.cursor = 'pointer'; });
+  cy.on('mouseout', 'node.entry-parent, edge', (evt) => { evt.cy.container().style.cursor = 'default'; });
+
+  return () => {
+    printDebug('🧹 [cyAdapter] Removing event listeners');
+    cy.removeListener('*');
+    container.removeEventListener('mouseup', mouseupHandler);
+    container.removeEventListener('wheel', debouncedWheelHandler);
+    container.removeEventListener('touchend', touchEndHandler);
+    container.removeEventListener('touchmove', debouncedTouchMoveHandler);
+    if (wheelTimer) clearTimeout(wheelTimer);
+    if (touchMoveTimer) clearTimeout(touchMoveTimer);
+    // ✅ Reset flag so events can be re-wired (e.g., on mode change)
+    cy.__eventsWired = false;
+  };
+}
