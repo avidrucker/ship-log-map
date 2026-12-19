@@ -4,7 +4,7 @@
 // Tests always pass (no timing assertions); output is the report.
 
 import { bench, printBenchResult, printBenchHeader, printBenchFooter } from './bench.js';
-import { extractHashtagsFromText } from '../search/hashtagUtils.js';
+import { extractHashtagsFromText } from '../contexts/search/domain/hashtags.js';
 import {
   normalizeGraph, serializeGraph, deserializeGraph,
   addNode, removeNodeAndEdges,
