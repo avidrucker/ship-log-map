@@ -8,13 +8,13 @@
 // (A plain JSON file instead of snapshots, so Jest and Vitest share one artifact.)
 import fs from 'node:fs';
 import path from 'node:path';
-import { buildElementsFromDomain } from './graph/cyAdapter.js';
-import cytoscapeStyles from './cytoscapeStyles.js';
+import { buildElementsFromDomain } from './adapters/cytoscape/cytoscapeAdapter.js';
+import cytoscapeStyles from './adapters/cytoscape/stylesheet.js';
 import { normalizeGraphData, hydrateCoordsIfMissing } from './contexts/map/domain/mapNormalization.js';
 import { getNotesForTarget, hasContent } from './contexts/map/domain/notes.js';
 import { makeVisitedLookup } from './contexts/exploration/domain/visitedLookup.js';
 import { bgCssTransform } from './contexts/background/domain/bgTransform.js';
-import { generateImageFilename, generateImagePath, getNodeImageUrl } from './utils/imageUtils.js';
+import { generateImageFilename, generateImagePath, getNodeImageUrl } from './adapters/images/imageProcessing.js';
 import { serializeGraph, deserializeGraph } from './contexts/map/domain/graphOps.js';
 import { validateRumorMap } from './contexts/map/domain/mapValidation.js';
 import defaultShipLogData from './contexts/map/domain/defaultMap.json';

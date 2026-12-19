@@ -4,7 +4,7 @@
  * Map data normalization and hydration utilities
  */
 
-import { printDebug } from '../../../utils/debug.js';
+import { printDebug } from '../../../shared/debug.js';
 
 // Ensure every node has size/color/x/y; every edge has id & direction
 export function normalizeGraphData(data) {
