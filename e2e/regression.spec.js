@@ -6,7 +6,7 @@
 import { test, expect } from '@playwright/test';
 import {
   FIXTURE, openApp, importMap, graph, stored, expectStored, clickEl, dblclickEl,
-  clickEmptyCanvas, button, waitForGraph, BASE_URL,
+  clickEmptyCanvas, button, waitForGraph, BASE_URL, centerOn, screenPos,
 } from './helpers/app.js';
 
 async function openEditor(page, id) {
@@ -95,6 +95,22 @@ test.describe('editing mode', () => {
     await expect.poll(() => graph(page).then(g => g.selected)).toEqual(['Alpha']);
     await page.locator('select[title="Change Node Color"]').selectOption('purple');
     await expectStored(page, s => s.nodes.find(x => x.id === 'Alpha').color === 'purple');
+  });
+
+  test('dragging a node moves it and the new position is saved', async ({ page }) => {
+    await centerOn(page, 'Beta');
+    const start = await screenPos(page, 'Beta');
+    const before = (await stored(page)).nodes.find(n => n.id === 'Beta');
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    for (let i = 1; i <= 10; i++) await page.mouse.move(start.x + i * 8, start.y + i * 5);
+    await page.mouse.up();
+    await expectStored(page, s => {
+      const b = s.nodes.find(n => n.id === 'Beta');
+      return b.x > before.x && b.y > before.y;
+    }, 'Beta should be saved at its new position');
+    const after = (await graph(page)).pos.Beta;
+    expect(after.x).toBeGreaterThan(before.x);
   });
 
   test('double-click cycles node size regular → double → half → regular', async ({ page }) => {
