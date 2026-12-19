@@ -7,8 +7,8 @@
 
 import { jest } from '@jest/globals';
 import { renderHook, act } from '@testing-library/react';
-import { useHashtagIndex } from '../search/useHashtagIndex.js';
-import { useCamera } from '../hooks/useCamera.js';
+import { useHashtagIndex } from '../ui/search/useHashtagIndex.js';
+import { useCamera } from '../ui/hooks/useCamera.js';
 
 // Stable empty array — avoids triggering useHashtagIndex's effect on every render
 const NO_EDGES = [];

@@ -7,7 +7,7 @@ on:
 
 jobs:
   build-and-deploy:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # Playwright 1.x here does not support ubuntu-latest (26.04) yet
 
     steps:
     - name: Checkout Code
@@ -21,6 +21,12 @@ jobs:
     - name: Install dependencies
       run: npm install
 
+    - name: Lint
+      run: npm run lint
+
+    - name: Unit tests
+      run: npm test
+
     - name: Inject version into Service Worker
       run: |
         VERSION=$(node -p "require('./package.json').version")
@@ -32,8 +38,8 @@ jobs:
     - name: Install Playwright browser
       run: npx playwright install --with-deps chromium
 
-    - name: Smoke test (app must load without a JS crash)
-      run: npm run e2e:smoke
+    - name: E2E smoke, render-churn guard and golden-flow regression suite
+      run: npm run e2e:ci
 
     - name: List built files
       run: |
