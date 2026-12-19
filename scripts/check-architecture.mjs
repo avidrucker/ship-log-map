@@ -1,6 +1,6 @@
 // scripts/check-architecture.mjs
 // Enforces the hexagonal dependency rules (dependencies point inward):
-//   contexts/*/domain/**  no React, no Cytoscape, no browser globals (window, document,
+//   contexts/*/{domain,application}/**  no React, no Cytoscape, no browser globals (window, document,
 //                         localStorage, sessionStorage, fetch), no imports of adapters/ or ui/
 //   adapters/**           no React, no imports of ui/
 //   shared/**             no imports of contexts/, adapters/ or ui/
@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const DOMAIN_GLOB = /src\/contexts\/[^/]+\/domain\/.+\.(js|jsx)$/;
+const DOMAIN_GLOB = /src\/contexts\/[^/]+\/(domain|application)\/.+\.(js|jsx)$/;
 
 const FORBIDDEN_IMPORTS = [
   [/^react(-dom)?$/, 'React belongs in ui/'],

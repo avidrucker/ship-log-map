@@ -7,10 +7,6 @@
 //
 // Every function returns a new graph object and never mutates its input. When nothing
 // changes, some return the same object (addEdgeIfMissing) so React can skip a render.
-//
-// Note: graphOps.js has an older, parallel API (addNode, removeNodeAndEdges,
-// connectNodes, ...) that the app does not call; its rules differ in small ways
-// (e.g. normalisation, edge replacement). These functions are the ones in use.
 
 import { edgeId } from './graphOps.js';
 
@@ -60,8 +56,9 @@ export function makeUntitledNode(nodes, center) {
   };
 }
 
-/** Append a node. */
+/** Append a node. An id that already exists changes nothing (returns `prev` itself). */
 export function appendNode(prev, newNode) {
+  if (prev.nodes.some(n => n.id === newNode.id)) return prev;
   return { ...prev, nodes: [...prev.nodes, newNode] };
 }
 

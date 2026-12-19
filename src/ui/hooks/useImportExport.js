@@ -8,6 +8,7 @@ import { ACTION_TYPES } from '../state/appStateReducer.js';
 import { printDebug } from '../../shared/debug.js';
 import { clearQueryParams } from '../../adapters/cdn/cdnMapLoader.js';
 
+import { decideLoadedMode, planBackground } from '../../contexts/map/application/prepareLoadedMap.js';
 /**
  * Custom hook for import/export operations
  * @param {Object} params - Parameters object
@@ -105,8 +106,7 @@ export function useImportExport({
         
         // Decide effective mode from URL policy
         const canEditNow = getCanEditFromQuery() || !hasAnyQueryParams();
-        const importedMode = (typeof g1.mode === 'string') ? g1.mode : 'editing';
-        const effectiveMode = canEditNow ? importedMode : 'playing';
+        const effectiveMode = decideLoadedMode('file', { mapMode: g1.mode, canEdit: canEditNow });
         
         setGraphData({ ...g2, mode: effectiveMode });
         dispatch({ type: ACTION_TYPES.SET_MODE, payload: { mode: effectiveMode } });
@@ -131,18 +131,18 @@ export function useImportExport({
 
         // Load background image if needed
         if (typeof g1.bgImage === 'object' && g1.bgImage !== null) {
-          let bgImageToSet = { ...g1.bgImage };
-          bgImageToSet.included = !!bgImageToSet.imageUrl;
+          const plan = planBackground('file', g1.bgImage);
+          let bgImageToSet = plan.kind === 'set' ? plan.bgImage : null;
           
-          printDebug(`useImportExport: Attempting to load background image ${bgImageToSet.imageUrl ? 'from URL' : 'as empty'} for map ${g1.mapName}`);
+          printDebug(`useImportExport: Attempting to load background image ${plan.kind === 'load' ? 'from URL' : 'as empty'} for map ${g1.mapName}`);
           
-          if (bgImageToSet.included) {
+          if (plan.kind === 'load') {
             try {
-              printDebug("🖼️ FILE LOAD: Attempting to load BG image:", bgImageToSet.imageUrl);
+              printDebug("🖼️ FILE LOAD: Attempting to load BG image:", plan.fileName);
 
               // Load full size image (no cache, no thumb)
               const rawDataUrl = await loadImageWithFallback(
-                bgImageToSet.imageUrl,
+                plan.fileName,
                 g1.mapName,
                 g1.cdnBaseUrl || graph.cdnBaseUrl,
                 { fullSize: true }
@@ -151,15 +151,14 @@ export function useImportExport({
               // Convert to WebP and clamp size to 2048px
               const webpDataUrl = await dataUrlOrBlobToWebpDataUrl(rawDataUrl, 2048, 0.82);
 
-              bgImageToSet = { ...bgImageToSet, imageUrl: webpDataUrl, included: true };
+              bgImageToSet = plan.loaded(webpDataUrl);
               printDebug("FILE LOAD: Loaded BG image dataUrl:", webpDataUrl);
             } catch {
               printDebug("FILE LOAD: Failed to load BG image, setting to empty.");
-              bgImageToSet = { ...bgImageToSet, imageUrl: "", included: false };
+              bgImageToSet = plan.failed();
             }
           } else {
             printDebug('useImportExport: No background image URL provided, setting to empty.');
-            bgImageToSet = { ...bgImageToSet, imageUrl: "" };
           }
           
           setBgImage(bgImageToSet);
