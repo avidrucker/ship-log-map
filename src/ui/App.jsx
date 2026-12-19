@@ -127,6 +127,7 @@ import { makeVisitedLookup } from '../contexts/exploration/domain/visitedLookup.
 import HelpModal from "./components/HelpModal.jsx";
 
 import { getNotesForTarget, hasContent, createGetNodeNotes, createGetEdgeNotes } from '../contexts/map/domain/notes.js';
+import { nextNodeSize, nextEdgeDirection } from '../contexts/map/domain/mapEdits.js';
 
 function App() {
   
@@ -634,13 +635,7 @@ function App() {
     const node = graphData.nodes.find(n => n.id === nodeId);
     if (!node) return;
 
-    let nextSize;
-    switch (node.size) {
-      case "regular": nextSize = "double"; break;
-      case "double":  nextSize = "half";    break;
-      case "half":    nextSize = "regular"; break;
-      default:        nextSize = "regular"; break;
-    }
+    const nextSize = nextNodeSize(node.size);
 
     // Detach note-count badge from compound parent before the size data changes.
     // While detached it is a standalone node, so its font-size/text-margin-y CSS
@@ -690,21 +685,7 @@ function App() {
     if (!edge) return;
 
     // Cycle through directions: forward -> backward -> bidirectional -> forward
-    let nextDirection;
-    switch (edge.direction) {
-      case "forward":
-        nextDirection = "backward";
-        break;
-      case "backward":
-        nextDirection = "bidirectional";
-        break;
-      case "bidirectional":
-        nextDirection = "forward";
-        break;
-      default:
-        nextDirection = "forward";
-        break;
-    }
+    const nextDirection = nextEdgeDirection(edge.direction);
 
     graphOps.handleEdgeDirectionChange(edgeId, nextDirection);
   }, [graphData.edges, graphOps]);

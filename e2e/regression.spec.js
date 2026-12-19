@@ -122,6 +122,15 @@ test.describe('editing mode', () => {
     }
   });
 
+  test('double-click on an edge cycles forward → backward → bidirectional → forward', async ({ page }) => {
+    const dir = () => stored(page).then(st => st.edges.find(e => e.id === 'Alpha__Beta').direction);
+    for (const expected of ['backward', 'bidirectional', 'forward']) {
+      await dblclickEl(page, 'Alpha__Beta');
+      await expect.poll(dir).toBe(expected);
+      await page.waitForTimeout(400);
+    }
+  });
+
   test('rotate map 90° clockwise rotates positions and persists orientation', async ({ page }) => {
     const before = (await graph(page)).pos;
     await page.locator('button[title^="Rotate entire map 90° clockwise"]').click();
