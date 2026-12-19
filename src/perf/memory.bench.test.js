@@ -3,7 +3,7 @@
 // Excluded from `npm test`; run via `npm run perf:mem`.
 // Without --expose-gc the test skips gracefully — gc() unavailable in jsdom.
 
-import { extractHashtagsFromText } from '../search/hashtagUtils.js';
+import { extractHashtagsFromText } from '../contexts/search/domain/hashtags.js';
 
 const STOP_WORDS = new Set(['a', 'an', 'of', 'in', 'at', 'on', 'to']);
 
