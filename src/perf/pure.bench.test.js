@@ -4,11 +4,11 @@
 // Tests always pass (no timing assertions); output is the report.
 
 import { bench, printBenchResult, printBenchHeader, printBenchFooter } from './bench.js';
-import { extractHashtagsFromText } from '../search/hashtagUtils.js';
+import { extractHashtagsFromText } from '../contexts/search/domain/hashtags.js';
 import {
   normalizeGraph, serializeGraph, deserializeGraph,
   addNode, removeNodeAndEdges,
-} from '../graph/ops.js';
+} from '../contexts/map/domain/graphOps.js';
 
 function makeNodes(n) {
   return Array.from({ length: n }, (_, i) => ({

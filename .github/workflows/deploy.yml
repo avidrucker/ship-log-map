@@ -38,8 +38,8 @@ jobs:
     - name: Install Playwright browser
       run: npx playwright install --with-deps chromium
 
-    - name: Smoke test + render-churn guard
-      run: npx playwright test e2e/smoke.spec.js e2e/render-churn.spec.js --reporter=list
+    - name: E2E smoke, render-churn guard and golden-flow regression suite
+      run: npm run e2e:ci
 
     - name: List built files
       run: |
