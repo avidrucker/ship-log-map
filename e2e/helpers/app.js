@@ -61,7 +61,9 @@ export async function importMap(page, map = FIXTURE) {
 /** What Cytoscape currently renders (domain elements only, sorted). */
 export function graph(page) {
   return page.evaluate(() => {
-    const cy = document.getElementById('cy')._cy;
+    const cy = document.getElementById('cy')?._cy;
+    // The instance can be briefly absent while the graph remounts (e.g. right after an import).
+    if (!cy || cy.destroyed()) return { nodes: [], edges: [], pos: {}, selected: [] };
     const nodes = cy.nodes('.entry-parent').map(n => n.id()).sort();
     const edges = cy.edges().map(e => e.id()).sort();
     const pos = Object.fromEntries(cy.nodes('.entry-parent').map(n => [n.id(), n.position()]));
