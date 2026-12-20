@@ -13,6 +13,14 @@ import { refreshPositions as refreshOverlayPositions } from "./overlays.js";
 import { buildElementsFromDomain } from "./elements.js";
 import { pendingImageLoads, pendingNodeImageUpdates } from "./adapterState.js";
 
+// True when any key in `next` differs (by ===) from the element's current data.
+// Object/array values compare by reference, so they are always rewritten (same as before).
+function dataDiffers(el, next) {
+  const cur = el.data();
+  for (const k of Object.keys(next)) if (cur[k] !== next[k]) return true;
+  return false;
+}
+
 function sortedArraysEqual(a, b) {
   if (a.length !== b.length) return false;
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
@@ -92,7 +100,9 @@ export function syncElements(cy, graph, options = {}) {
     cy.startBatch();
     newElements.forEach(newEl => {
       const el = eleById.get(newEl.data.id);
-      if (el) el.data(newEl.data);
+      // Write only when something changed: every write fires a 'data' event, and the
+      // overlay manager refreshes all badges on each one (63 writes per edit on Gaia Yoga).
+      if (el && dataDiffers(el, newEl.data)) el.data(newEl.data);
     });
     cy.endBatch();
   } else {
