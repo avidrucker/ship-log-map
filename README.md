@@ -5,23 +5,23 @@ This project is a web app inspired by *Outer Wilds*' Rumor Map. It lets you mode
 ## Quick Start
 
 ### Prerequisites
-- Node.js 18+ recommended
-- npm (or pnpm/yarn if you prefer, adjust commands accordingly)
+- Node.js 24 (see `.nvmrc`)
+- pnpm (version pinned in `package.json` `packageManager`)
 
 ### Install
 ```bash
-npm install
+pnpm install
 ```
 
 ### Run the dev server
 ```bash
-npm run dev
+pnpm dev
 ```
 This starts the local development server and hot reloads as you edit files.
 
 ### Run tests
 ```bash
-npm test
+pnpm test
 ```
 
 ## Project Structure (high level)

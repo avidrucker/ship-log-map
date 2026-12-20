@@ -1,6 +1,6 @@
 /**
  * Jest tests for rumor map validation functions
- * Run with: npm test
+ * Run with: pnpm test
  */
 
 import { 

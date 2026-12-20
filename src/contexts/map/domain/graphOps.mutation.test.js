@@ -1,5 +1,5 @@
 // src/graph/ops.mutation.test.js
-// Kills mutants that survived the original suite (see `npm run mutate`):
+// Kills mutants that survived the original suite (see `pnpm mutate`):
 // renameNode was only checked for node *count*, so dropping
 // the edge filter, the notes filter, or the note migration all went unnoticed.
 import { describe, test, expect } from '@jest/globals';

@@ -1,6 +1,6 @@
 // src/perf/pure.bench.test.js
 // Pure-function benchmarks — no React, no DOM.
-// Excluded from `npm test`; run via `npm run perf`.
+// Excluded from `pnpm test`; run via `pnpm perf`.
 // Tests always pass (no timing assertions); output is the report.
 
 import { bench, printBenchResult, printBenchHeader, printBenchFooter } from './bench.js';

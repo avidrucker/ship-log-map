@@ -1,6 +1,6 @@
 // src/perf/renderCounts.test.js
 // Deterministic render-count and reference-stability assertions.
-// Included in `npm test` (no timing; counts are exact).
+// Included in `pnpm test` (no timing; counts are exact).
 // These tests document expected React batching behavior and will go RED
 // when a hotspot is introduced. Tests marked "RED before opt" will fail
 // until the named optimization is applied.

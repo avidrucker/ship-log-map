@@ -5,7 +5,7 @@
 // hook call ordering). Runs against the dev server (playwright.config.js
 // starts it automatically).
 //
-// Run: npm run e2e:smoke
+// Run: pnpm e2e:smoke
 
 import { test, expect } from '@playwright/test';
 

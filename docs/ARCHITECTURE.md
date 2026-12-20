@@ -72,11 +72,11 @@ App state (ui) ──► cytoscapeAdapter ──► Cytoscape canvas
 
 | Suite | What it guards | Command |
 |---|---|---|
-| Unit (Jest; Vitest for mutation runs) | domain rules, adapters, hooks, reducer | `npm test` / `npm run test:vitest` |
-| Characterization | exact output of the pure modules (`test-support/golden/`) | part of `npm test`; regenerate with `UPDATE_GOLDEN=1` |
-| Golden flows (Playwright) | 24 end-to-end user journeys | `npm run e2e:regression` |
-| Render churn (Playwright) | no per-frame restyles while panning | `npm run e2e:churn` |
-| Mutation (Stryker) | test strength | `npm run mutate` |
+| Unit (Jest; Vitest for mutation runs) | domain rules, adapters, hooks, reducer | `pnpm test` / `pnpm test:vitest` |
+| Characterization | exact output of the pure modules (`test-support/golden/`) | part of `pnpm test`; regenerate with `UPDATE_GOLDEN=1` |
+| Golden flows (Playwright) | 24 end-to-end user journeys | `pnpm e2e:regression` |
+| Render churn (Playwright) | no per-frame restyles while panning | `pnpm e2e:churn` |
+| Mutation (Stryker) | test strength | `pnpm mutate` |
 
 `scripts/verify-refactor.sh` runs all of the gates above except mutation testing.
 Use it before opening a refactor PR.

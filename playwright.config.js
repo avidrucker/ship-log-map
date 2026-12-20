@@ -12,7 +12,7 @@ export default defineConfig({
     ...(process.env.CHROME_PATH ? { launchOptions: { executablePath: process.env.CHROME_PATH } } : {}),
   },
   webServer: {
-    command: 'npm run dev',
+    command: 'pnpm dev',
     url: 'http://localhost:5173/ship-log-map/',
     reuseExistingServer: true,
     timeout: 30000,

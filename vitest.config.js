@@ -1,4 +1,4 @@
-// Vitest config used for mutation testing (Stryker). `npm test` still runs Jest.
+// Vitest config used for mutation testing (Stryker). `pnpm test` still runs Jest.
 import { defineConfig } from 'vitest/config';
 import { fileURLToPath } from 'node:url';
 
