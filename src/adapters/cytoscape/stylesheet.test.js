@@ -19,7 +19,7 @@
 //   Duration must match the entry-node resize transition so the re-attach
 //   setTimeout in App.jsx fires after the animation is complete.
 
-import { describe, test, expect } from '@jest/globals';
+import { describe, test, expect, afterEach } from '@jest/globals';
 import styles from './stylesheet.js';
 
 function findRule(selectorSubstring) {
@@ -90,5 +90,39 @@ describe('entry node CSS transition contract', () => {
     const entryRule = styles.find(r => r.selector === 'node.entry' && r.style['transition-property']);
     const badgeRule = findRule('node.note-count');
     expect(entryRule.style['transition-duration']).toBe(badgeRule.style['transition-duration']);
+  });
+});
+
+// Perf: Cytoscape hashes every style string on each style update, including each frame
+// of a size transition. Multi-KB data URLs in background-image made that ~5 ms per frame.
+// The stylesheet must hand Cytoscape a short URL for long data URLs.
+describe('background-image uses a short render URL', () => {
+  const realCreate = URL.createObjectURL;
+  afterEach(() => { URL.createObjectURL = realCreate; });
+
+  async function styleOf(imageUrl, classes = 'entry') {
+    URL.createObjectURL = () => 'blob:test/' + Math.random().toString(36).slice(2);
+    const { default: cytoscape } = await import('cytoscape');
+    const cy = cytoscape({ headless: true, styleEnabled: true, style: styles,
+      elements: [{ data: { id: 'n', imageUrl, size: 'regular' }, classes }] });
+    return { cy, value: String(cy.getElementById('n').style('background-image')) };
+  }
+
+  test('entry node with a long data URL gets a blob URL in its style; data keeps the original', async () => {
+    const long = 'data:image/webp;base64,' + btoa('x'.repeat(6000));
+    const { cy, value } = await styleOf(long);
+    expect(value.startsWith('blob:')).toBe(true);
+    expect(cy.getElementById('n').data('imageUrl')).toBe(long);
+  });
+
+  test('background-image node with a long data URL gets a blob URL', async () => {
+    const long = 'data:image/jpeg;base64,' + btoa('y'.repeat(6000));
+    const { value } = await styleOf(long, 'background-image-node');
+    expect(value.startsWith('blob:')).toBe(true);
+  });
+
+  test('control: an http image URL is used as-is', async () => {
+    const { value } = await styleOf('https://example.com/a.png');
+    expect(value).toBe('https://example.com/a.png');
   });
 });

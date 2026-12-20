@@ -37,7 +37,10 @@ const graph = {
 };
 
 // Functions (style mappers) are recorded by source, so editing one shows up in the diff.
-const replacer = (_k, v) => (typeof v === 'function' ? `[fn] ${v.toString()}` : v);
+// Vitest (Vite SSR) rewrites imported calls as `(0,__vite_ssr_import_N__.name)(…)`; Jest
+// keeps `name(…)`. Normalize so both runners compare function sources the same way.
+const fnSource = (f) => f.toString().replace(/\(0,\s*__vite_ssr_import_\d+__\.(\w+)\)/g, '$1');
+const replacer = (_k, v) => (typeof v === 'function' ? `[fn] ${fnSource(v)}` : v);
 const plain = (v) => JSON.parse(JSON.stringify(v, replacer));
 
 function compute() {

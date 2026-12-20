@@ -13,6 +13,11 @@
  */
 
 import { COLORS, NODE_SIZES, BORDER, RESIZE_TRANSITION_MS } from "../../shared/designTokens.js";
+import { toRenderUrl } from "../images/renderUrls.js";
+
+// Long data URLs are mapped to short blob URLs: Cytoscape hashes style strings on
+// every style update (see renderUrls.js).
+const renderImageUrl = (ele) => toRenderUrl(ele.data("imageUrl"));
 
 // Parent container (holder) – invisible, grabbable, carries the domain ID.
 const entryParentBase = {
@@ -53,7 +58,7 @@ const entryNodeBase = {
   "z-index": 10,
 
   // Images: keep square aspect, centered horizontally, bottom aligned.
-  "background-image": "data(imageUrl)",
+  "background-image": renderImageUrl,
   "background-repeat": "no-repeat"
 };
 
@@ -391,7 +396,7 @@ const backgroundImageNodeRule = {
   selector: 'node.background-image-node',
   style: {
     'shape': 'rectangle',
-    'background-image': 'data(imageUrl)',
+    'background-image': renderImageUrl,
     'background-fit': 'contain',
     // Draw ONLY the image; no solid fill behind it
     'background-opacity': 0,

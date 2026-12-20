@@ -270,7 +270,7 @@
       "selector": "node.background-image-node",
       "style": {
         "shape": "rectangle",
-        "background-image": "data(imageUrl)",
+        "background-image": "[fn] (ele) => toRenderUrl(ele.data(\"imageUrl\"))",
         "background-fit": "contain",
         "background-opacity": 0,
         "opacity": 1,
@@ -316,7 +316,7 @@
         "font-family": "monospace",
         "z-index-compare": "manual",
         "z-index": 10,
-        "background-image": "data(imageUrl)",
+        "background-image": "[fn] (ele) => toRenderUrl(ele.data(\"imageUrl\"))",
         "background-repeat": "no-repeat"
       }
     },
