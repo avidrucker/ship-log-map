@@ -14,7 +14,8 @@
 
 import { printDebug, printWarn } from "../../shared/debug.js";
 import { getCdnBaseUrl, buildCdnUrl, buildAlternativeBaseUrls } from './cdnMapLoader.js';
-import { blobToDataUrl, blobToThumbnailDataUrl } from '../images/imageProcessing.js';
+import { blobToDataUrl } from '../images/imageProcessing.js';
+import { makeThumbnailDataUrl } from '../images/offThreadImages.js';
 
 // Storage keys
 const IMAGE_CACHE_KEY = 'shipLogImageCache';
@@ -255,7 +256,7 @@ export async function loadImageWithFallback(imagePath, mapName = '', cdnBaseUrlO
         }
 
         if (THUMBNAIL_ONLY_CACHE) {
-          const thumbUrl = await blobToThumbnailDataUrl(blob, thumbnailSize, 'image/webp', 0.85);
+          const thumbUrl = await makeThumbnailDataUrl(blob, thumbnailSize, 'image/webp', 0.85);
           imageCache.set(cacheKey, thumbUrl);
           return { success: true, dataUrl: thumbUrl };
         } else {

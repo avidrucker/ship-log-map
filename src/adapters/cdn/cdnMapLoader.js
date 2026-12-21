@@ -15,7 +15,7 @@
 import { printDebug } from '../../shared/debug.js';
 
 import { loadImageWithFallback } from './imageLoader.js';
-import { dataUrlOrBlobToWebpDataUrl } from '../images/imageProcessing.js';
+import { toWebpDataUrl } from '../images/offThreadImages.js';
 
 import { decideLoadedMode, planBackground } from '../../contexts/map/application/prepareLoadedMap.js';
 // Helper to get map URL from query parameters
@@ -133,7 +133,7 @@ export async function handleLoadFromCdn({
         );
 
         // ⬇️ convert heavy PNG/JPEG to WebP, clamp size to 2048px
-        const webpDataUrl = await dataUrlOrBlobToWebpDataUrl(rawDataUrl, 2048, 0.82);
+        const webpDataUrl = await toWebpDataUrl(rawDataUrl, 2048, 0.82);
 
         // Safely set into the BG state (preserve authored transforms)
         setBgImage?.(plan.loaded(webpDataUrl));

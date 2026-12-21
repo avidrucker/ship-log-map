@@ -2,7 +2,7 @@
 import { useCallback } from 'react';
 import { loadAndValidateRumorMapFromFile } from '../../contexts/map/domain/mapValidation';
 import { serializeGraph } from '../../contexts/map/domain/graphOps.js';
-import { dataUrlOrBlobToWebpDataUrl } from '../../adapters/images/imageProcessing.js';
+import { toWebpDataUrl } from '../../adapters/images/offThreadImages.js';
 import { loadImageWithFallback } from '../../adapters/cdn/imageLoader.js';
 import { ACTION_TYPES } from '../state/appStateReducer.js';
 import { printDebug } from '../../shared/debug.js';
@@ -149,7 +149,7 @@ export function useImportExport({
               );
 
               // Convert to WebP and clamp size to 2048px
-              const webpDataUrl = await dataUrlOrBlobToWebpDataUrl(rawDataUrl, 2048, 0.82);
+              const webpDataUrl = await toWebpDataUrl(rawDataUrl, 2048, 0.82);
 
               bgImageToSet = plan.loaded(webpDataUrl);
               printDebug("FILE LOAD: Loaded BG image dataUrl:", webpDataUrl);
