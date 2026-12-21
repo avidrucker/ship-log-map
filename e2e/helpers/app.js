@@ -64,9 +64,12 @@ export function graph(page) {
     const cy = document.getElementById('cy')?._cy;
     // The instance can be briefly absent while the graph remounts (e.g. right after an import).
     if (!cy || cy.destroyed()) return { nodes: [], edges: [], pos: {}, selected: [] };
-    const nodes = cy.nodes('.entry-parent').map(n => n.id()).sort();
+    // Skip the app's short-lived, invisible practice-resize copy (data.__warmup;
+    // src/adapters/cytoscape/resizeWarmup.js): it is not a domain node.
+    const domain = cy.nodes('.entry-parent').filter(n => !n.data('__warmup'));
+    const nodes = domain.map(n => n.id()).sort();
     const edges = cy.edges().map(e => e.id()).sort();
-    const pos = Object.fromEntries(cy.nodes('.entry-parent').map(n => [n.id(), n.position()]));
+    const pos = Object.fromEntries(domain.map(n => [n.id(), n.position()]));
     const selected = cy.$(':selected').map(e => e.id()).sort();
     return { nodes, edges, pos, selected };
   });
