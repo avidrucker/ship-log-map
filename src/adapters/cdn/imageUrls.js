@@ -36,7 +36,9 @@ export function buildFullImageUrl(imageUrl, cdnBaseUrl, mapName) {
   let pathNoLead   = imageUrl.replace(/^\/+/, '');      // remove leading slash(es)
 
   // Detect both encoded and decoded mapName at the beginning of the path
-  const mapNameDecoded = mapName || '';
+  // No map name: use the same folder the image loader uses (buildCdnUrl), not an
+  // empty segment, which produced "<base>//<file>".
+  const mapNameDecoded = mapName || 'default_map';
   const mapNameEncoded = encodeURIComponent(mapNameDecoded);
 
   const startsWithDecoded = pathNoLead.startsWith(mapNameDecoded + '/');
