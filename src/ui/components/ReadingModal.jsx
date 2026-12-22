@@ -75,7 +75,7 @@ function ReadingModal({ isOpen, onClose, nodes = [], notes = {}, cdnBaseUrl = ''
     if (!cy) return;
 
     // Find the node element
-    const nodeEle = cy.$(`#${CSS.escape(String(nodeId))}`);
+    const nodeEle = cy.getElementById(String(nodeId));
     if (nodeEle.length === 0) return;
 
     // Pause viewport streaming during animation to prevent competing render cycles

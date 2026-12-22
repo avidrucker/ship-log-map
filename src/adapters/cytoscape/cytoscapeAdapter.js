@@ -37,3 +37,4 @@ export { wireEvents } from './events.js';
 export { clearGrayscaleCache, hasPendingGrayscaleConversions, updateCompletedGrayscaleImages, forceNodeImageUpdate } from './nodeImages.js';
 export { debugPrintEntireGraph } from './debugDump.js';
 export { warmUpResizePath } from './resizeWarmup.js';
+export { elementById, elementsByIds } from './byId.js';

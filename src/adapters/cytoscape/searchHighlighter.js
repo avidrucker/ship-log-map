@@ -1,5 +1,6 @@
 // Utilities to clear/select + pulse glow on matches inside Cytoscape
 import { printDebug } from '../../shared/debug';
+import { elementsByIds } from './byId.js';
 
 export function clearSearchHighlight(cy) {
   printDebug("clearing search highlights...")
@@ -19,9 +20,6 @@ export function applySearchSelection({ cy, nodeIds = [], edgeIds = [], alsoSelec
   currentSearchIds = new Set([...nodeIds, ...edgeIds]);
   searchInProgress = true;
 
-  const nodeSel = nodeIds.map(id => `#${CSS.escape(String(id))}`).join(', ');
-  const edgeSel = edgeIds.map(id => `#${CSS.escape(String(id))}`).join(', ');
-
   // Single batch: all Cytoscape events fire synchronously while searchInProgress=true,
   // so the cyAdapter select handler correctly skips React state updates. React 18
   // automatically batches any resulting dispatches into one render. No timeout needed.
@@ -29,8 +27,8 @@ export function applySearchSelection({ cy, nodeIds = [], edgeIds = [], alsoSelec
     if (alsoSelect) cy.elements().unselect();
     cy.elements('.search-glow').removeClass('search-glow');
 
-    const nodes = nodeSel ? cy.nodes(nodeSel) : cy.collection();
-    const edges = edgeSel ? cy.edges(edgeSel) : cy.collection();
+    const nodes = elementsByIds(cy, nodeIds).nodes();
+    const edges = elementsByIds(cy, edgeIds).edges();
     const elems = nodes.union(edges);
 
     if (alsoSelect) elems.select();
