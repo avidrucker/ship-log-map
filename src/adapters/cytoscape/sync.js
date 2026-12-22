@@ -11,6 +11,7 @@ import { loadImageWithFallback, imageCache } from "../cdn/imageLoader.js";
 import { printDebug } from "../../shared/debug.js";
 import { refreshPositions as refreshOverlayPositions } from "./overlays.js";
 import { buildElementsFromDomain } from "./elements.js";
+import { removeWarmupElements } from "./resizeWarmup.js";
 import { pendingImageLoads, pendingNodeImageUpdates } from "./adapterState.js";
 
 // True when any key in `next` differs (by ===) from the element's current data.
@@ -85,7 +86,8 @@ export function syncElements(cy, graph, options = {}) {
   // are added by overlayManager with data.__overlay=true; counting them here made every
   // sync look structural (full teardown + re-add) whenever an edge had notes or the map
   // was in playing mode.
-  const currentNodes = cy.nodes().filter(n => !n.data('__overlay') && !n.hasClass('background-image-node')).map(n => n.id()).sort();
+  // The practice-resize copy (data.__warmup, resizeWarmup.js) is not domain data either.
+  const currentNodes = cy.nodes().filter(n => !n.data('__overlay') && !n.data('__warmup') && !n.hasClass('background-image-node')).map(n => n.id()).sort();
   const currentEdges = cy.edges().map(e => e.id()).sort();
   const newNodes = newElements.filter(e => e.group === 'nodes').map(e => e.data.id).sort();
   const newEdges = newElements.filter(e => e.group === 'edges').map(e => e.data.id).sort();
@@ -106,6 +108,8 @@ export function syncElements(cy, graph, options = {}) {
     });
     cy.endBatch();
   } else {
+    // Structural rebuild: drop the practice-resize copy first (resizeWarmup.js stops when it's gone).
+    removeWarmupElements(cy);
     // Only compute when we actually need it (structural change path)
     const existingNodeIds = new Set(cy.nodes('.entry-parent').map(n => n.id()));
     const newNodeIds = new Set();

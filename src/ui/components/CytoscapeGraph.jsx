@@ -22,7 +22,7 @@
 
 import React, { useEffect, useRef, useMemo, useState } from "react";
 import {
-  mountCy, syncElements, wireEvents,
+  mountCy, syncElements, wireEvents, warmUpResizePath,
   updateOverlays
 } from "../../adapters/cytoscape/cytoscapeAdapter.js";
 import { ensureBgNode, removeBgNode } from "../../adapters/cytoscape/backgroundNode.js";
@@ -299,6 +299,33 @@ function CytoscapeGraph({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // mount once
+
+  // ------------------- Warm up the resize path (once per Cytoscape instance) -------------------
+  // Resize is an editing action. Once the graph has a node, wait until the browser is
+  // idle (at most 1.5 s) and run one invisible practice resize, so the user's first
+  // double-click resize is as smooth as later ones. See resizeWarmup.js.
+  const hasNodes = nodes.length > 0;
+  useEffect(() => {
+    if (!isCyReady || !hasNodes || mode !== 'editing') return;
+    let cancelled = false;
+    let handle = null;
+    const idle = typeof window.requestIdleCallback === 'function';
+    const schedule = (fn) => { handle = idle ? window.requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 500); };
+    // A structural sync (e.g. an import) stops a running warm-up; try once more.
+    let attemptsLeft = 2;
+    const run = () => {
+      if (cancelled || !cyRef.current) return;
+      attemptsLeft -= 1;
+      warmUpResizePath(cyRef.current).then((ran) => {
+        if (!ran && !cancelled && attemptsLeft > 0) schedule(run);
+      });
+    };
+    schedule(run);
+    return () => {
+      cancelled = true;
+      if (handle !== null) { if (idle) window.cancelIdleCallback(handle); else clearTimeout(handle); }
+    };
+  }, [isCyReady, hasNodes, mode]);
 
   // ------------------- Re-wire events ONLY when mode changes -------------------
   // ------------------- Re-wire events ONLY when mode changes -------------------
