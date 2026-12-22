@@ -63,10 +63,13 @@ test('the practice copy is never visible', async ({ page }) => {
   await page.waitForFunction(() => document.getElementById('cy')?._cy?.getElementById('__resize_warmup__').nonempty(), null, { timeout: 10000, polling: 5 });
   await page.waitForTimeout(150); // mid-transition of the copy
   expect(await page.evaluate(() => document.getElementById('cy')._cy.getElementById('__resize_warmup__').nonempty())).toBe(true);
-  const during = await page.locator('#cy').screenshot();
+  // The FPS counter sits over the graph and its number changes on its own (59 ↔ 60);
+  // mask it so only the graph is compared.
+  const shot = () => page.locator('#cy').screenshot({ mask: [page.getByText(/^FPS:/)] });
+  const during = await shot();
   await expect.poll(() => warmupRuns(page), { timeout: 10000 }).toBe(1);
   await page.waitForTimeout(300);
-  const after = await page.locator('#cy').screenshot();
+  const after = await shot();
   // Redrawing while anything animates can shift antialiasing by a few levels (max 3/255
   // measured), so allow small differences; the copy itself would differ by far more.
   expect(await maxPixelDiff(page, during, after)).toBeLessThanOrEqual(16);
