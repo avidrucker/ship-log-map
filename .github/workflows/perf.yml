@@ -1,0 +1,78 @@
+name: Perf report
+
+# Report only. Started by hand (Actions → Perf report → Run workflow), and on PRs that
+# change the perf tooling itself, so the script is checked before it lands.
+# Measures frame times on the test maps from avidrucker/img-test-1 and posts a table
+# in the run summary plus perf-report.{md,json} as an artifact. It does not fail
+# because something is slow (shared runners vary too much for a threshold); it fails
+# only if a map can't be loaded or the page throws.
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/perf/**'
+      - '.github/workflows/perf.yml'
+  workflow_dispatch:
+    inputs:
+      maps:
+        description: 'Comma-separated map files in img-test-1'
+        default: 'Gaia Yoga/gaia_yoga.json'
+      runs:
+        description: 'Runs per scenario'
+        default: '2'
+      only:
+        description: 'Only these scenarios (comma-separated; empty = all: pan,panClose,zoom,drag,dragClose,resize,viewNotes)'
+        default: ''
+
+jobs:
+  perf:
+    runs-on: ubuntu-24.04  # Playwright 1.x here does not support ubuntu-latest (26.04) yet
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out the test maps
+        uses: actions/checkout@v4
+        with:
+          repository: avidrucker/img-test-1
+          path: test-maps
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build (GitHub Pages base path)
+        run: pnpm build:github
+
+      - name: Install Chromium for Playwright
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Measure
+        env:
+          MAPS: ${{ inputs.maps || 'Gaia Yoga/gaia_yoga.json' }}
+          RUNS: ${{ inputs.runs || '1' }}
+          ONLY: ${{ inputs.only || '' }}
+        run: |
+          set -o pipefail
+          extra=()
+          if [ -n "$ONLY" ]; then extra=(--only "$ONLY"); fi
+          node scripts/perf/frame-report.mjs --build dist --maps-dir test-maps \
+            --maps "$MAPS" --runs "$RUNS" "${extra[@]}" --out perf-report
+
+      - name: Add the report to the run summary
+        if: always()
+        run: if [ -f perf-report.md ]; then cat perf-report.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-report
+          path: perf-report.*
+          if-no-files-found: ignore
