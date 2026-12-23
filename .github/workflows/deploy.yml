@@ -23,7 +23,7 @@ jobs:
         cache: pnpm
 
     - name: Install dependencies
-      run: pnpm install
+      run: pnpm install --frozen-lockfile  # same versions CI tested; fails if the lockfile is out of date
 
     - name: Lint
       run: pnpm lint
