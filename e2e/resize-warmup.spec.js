@@ -62,17 +62,24 @@ test('the practice copy is never visible', async ({ page }) => {
   await importMap(page);
   await page.waitForFunction(() => document.getElementById('cy')?._cy?.getElementById('__resize_warmup__').nonempty(), null, { timeout: 10000, polling: 5 });
   await page.waitForTimeout(150); // mid-transition of the copy
+  // Compare what Cytoscape draws (cy.png of the current viewport), not a screenshot of
+  // the page: DOM panels over the graph (FPS counter, zoom/camera readout) update on
+  // their own and made screenshot comparisons flaky.
+  const shot = () => page.evaluate(() => {
+    const cy = document.getElementById('cy')._cy;
+    return { png: cy.png({ full: false, scale: 1 }).split(',')[1], pan: cy.pan(), zoom: cy.zoom() };
+  });
+  const during = await shot();
   expect(await page.evaluate(() => document.getElementById('cy')._cy.getElementById('__resize_warmup__').nonempty())).toBe(true);
-  const during = await page.locator('#cy').screenshot();
   await expect.poll(() => warmupRuns(page), { timeout: 10000 }).toBe(1);
   await page.waitForTimeout(300);
-  const after = await page.locator('#cy').screenshot();
-  // Redrawing while anything animates can shift antialiasing by a few levels (max 3/255
-  // measured), so allow small differences; the copy itself would differ by far more.
-  expect(await maxPixelDiff(page, during, after)).toBeLessThanOrEqual(16);
+  const after = await shot();
+  expect({ pan: after.pan, zoom: after.zoom }).toEqual({ pan: during.pan, zoom: during.zoom }); // same camera
+  // Allow a few levels of antialiasing difference; the copy itself would differ by far more.
+  expect(await maxPixelDiff(page, during.png, after.png)).toBeLessThanOrEqual(16);
 });
 
-/** Largest per-channel difference between two same-size PNG screenshots (0–255). */
+/** Largest per-channel difference between two same-size base64 PNGs (0–255). */
 async function maxPixelDiff(page, a, b) {
   return page.evaluate(async ([a64, b64]) => {
     const load = async (b64) => {
@@ -89,5 +96,5 @@ async function maxPixelDiff(page, a, b) {
     let max = 0;
     for (let i = 0; i < da.length; i++) { const d = Math.abs(da[i] - db[i]); if (d > max) max = d; }
     return max;
-  }, [a.toString('base64'), b.toString('base64')]);
+  }, [a, b]);
 }
