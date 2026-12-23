@@ -50,7 +50,7 @@ export function useCytoscapeInstance() {
     if (!cy) return false;
     
     try {
-      const node = cy.$(`#${nodeId}`);
+      const node = cy.getElementById(String(nodeId));
       if (node.length === 0) return false;
       
       Object.entries(updates).forEach(([key, value]) => {
@@ -70,7 +70,7 @@ export function useCytoscapeInstance() {
     if (!cy) return false;
     
     try {
-      const edge = cy.$(`#${edgeId}`);
+      const edge = cy.getElementById(String(edgeId));
       if (edge.length === 0) return false;
       
       Object.entries(updates).forEach(([key, value]) => {

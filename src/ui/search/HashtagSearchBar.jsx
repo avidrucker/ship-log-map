@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useHashtagIndex } from './useHashtagIndex';
 import { applySearchSelection } from '../../adapters/cytoscape/searchHighlighter';
+import { elementsByIds } from '../../adapters/cytoscape/byId.js';
 import { useSearchUI } from './useSearchUI';
 import { tokenizeQuery } from '../../contexts/search/domain/hashtags';
 
@@ -118,25 +119,9 @@ export default function HashtagSearchBar({ nodes, edges, getNodeNotes, getEdgeNo
 
     // Fit camera to show all matched elements
     if (nodeIds.size > 0 || edgeIds.size > 0) {
-      const nodeSelector = nodeIds.size > 0 
-        ? Array.from(nodeIds).map(id => `#${CSS.escape(String(id))}`).join(', ')
-        : '';
-      const edgeSelector = edgeIds.size > 0 
-        ? Array.from(edgeIds).map(id => `#${CSS.escape(String(id))}`).join(', ')
-        : '';
-      
-      let combinedSelector = '';
-      if (nodeSelector && edgeSelector) {
-        combinedSelector = `${nodeSelector}, ${edgeSelector}`;
-      } else if (nodeSelector) {
-        combinedSelector = nodeSelector;
-      } else if (edgeSelector) {
-        combinedSelector = edgeSelector;
-      }
-      
-      if (combinedSelector) {
-        const matchedElements = cy.$(combinedSelector);
-        
+      // Look up by id, not by '#id' selector strings: see adapters/cytoscape/byId.js.
+      const matchedElements = elementsByIds(cy, [...nodeIds, ...edgeIds]);
+      if (matchedElements.nonempty()) {
         // Pause viewport streaming during animation to prevent competing render cycles
         const hasStreamingControl = typeof cy.__pauseViewportStreaming === 'function';
         if (hasStreamingControl) {
