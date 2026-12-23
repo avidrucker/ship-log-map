@@ -21,7 +21,7 @@
     "test:vitest": "vitest run",
     "e2e:churn": "playwright test e2e/render-churn.spec.js --reporter=list",
     "e2e:regression": "playwright test e2e/regression.spec.js --reporter=list",
-    "e2e:ci": "playwright test e2e/smoke.spec.js e2e/render-churn.spec.js e2e/regression.spec.js e2e/background-loading.spec.js e2e/storage-quota.spec.js e2e/thumbnails.spec.js e2e/resize-warmup.spec.js e2e/element-ids.spec.js --reporter=list"
+    "e2e:ci": "playwright test e2e/smoke.spec.js e2e/render-churn.spec.js e2e/regression.spec.js e2e/background-loading.spec.js e2e/storage-quota.spec.js e2e/thumbnails.spec.js e2e/resize-warmup.spec.js e2e/element-ids.spec.js e2e/dangling-edges.spec.js --reporter=list"
   },
   "dependencies": {
     "cytoscape": "^3.35.1",

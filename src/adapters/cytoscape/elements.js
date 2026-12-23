@@ -143,7 +143,17 @@ export function buildElementsFromDomain(graph, options = {}) {
     );
   });
 
-  const edges = g.edges.map(e => ({
+  // Leave out edges whose source or target node doesn't exist: Cytoscape throws on
+  // them, which used to leave the app with no graph (also after reloads, because the
+  // map was already saved). The domain graph keeps them; only rendering skips them.
+  const nodeIds = new Set(g.nodes.map(n => n.id));
+  const renderable = g.edges.filter(e => {
+    if (nodeIds.has(e.source) && nodeIds.has(e.target)) return true;
+    console.warn(`[elements] Skipping edge "${e.id}": ${nodeIds.has(e.source) ? '' : `source "${e.source}" `}${nodeIds.has(e.target) ? '' : `target "${e.target}" `}not found`);
+    return false;
+  });
+
+  const edges = renderable.map(e => ({
     group: "edges",
     data: {
       id: e.id,
