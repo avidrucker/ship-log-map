@@ -1,6 +1,7 @@
 // src/adapters/cdn/imageUrls.test.js
 import { describe, test, expect } from '@jest/globals';
 import { buildFullImageUrl, uniqueSorted, hashList } from './imageUrls.js';
+import { buildCdnUrl } from './cdnMapLoader.js';
 
 describe('buildFullImageUrl', () => {
   test('passes through empty, data: and absolute URLs', () => {
@@ -22,8 +23,8 @@ describe('buildFullImageUrl', () => {
     expect(buildFullImageUrl('a.png', 'https://c/maps/Gaia%20Yoga', 'Gaia Yoga')).toBe('https://c/maps/Gaia%20Yoga/a.png');
     expect(buildFullImageUrl('a.png', 'https://c/maps/Gaia Yoga', 'Gaia Yoga')).toBe('https://c/maps/Gaia Yoga/a.png');
   });
-  test('missing map name: empty segment (current behaviour)', () => {
-    expect(buildFullImageUrl('a.png', 'https://c/maps', undefined)).toBe('https://c/maps//a.png');
+  test('missing map name: uses the default_map folder, like the image loader (was <base>//a.png)', () => {
+    expect(buildFullImageUrl('a.png', 'https://c/maps', undefined)).toBe('https://c/maps/default_map/a.png');
   });
 });
 
@@ -36,5 +37,30 @@ describe('list helpers', () => {
     expect(hashList(['a', 'b'])).not.toBe(hashList(['b', 'a']));
     expect(hashList([])).toBe((5381).toString(36));
     expect(hashList(['x'.repeat(1000)])).toMatch(/^[0-9a-z]{1,7}$/);
+  });
+});
+
+// buildFullImageUrl lists the URLs the service worker pre-caches; the image loader
+// fetches buildCdnUrl(base, map, path). A pre-cached URL is only useful if it is the
+// URL the loader fetches, so for plain file names the two must agree.
+describe('buildFullImageUrl agrees with the URL the image loader fetches', () => {
+  const href = (u) => new URL(u).href;
+
+  test.each([
+    ['a.png', 'https://c/maps', 'Gaia Yoga'],
+    ['my image.png', 'https://c/maps', 'Gaia Yoga'],
+    ['a.png', 'https://c/maps/Gaia%20Yoga', 'Gaia Yoga'],
+    ['ünï.png', 'https://c', 'm'],
+  ])('control: %p, base %p, map %p', (path, base, map) => {
+    expect(href(buildFullImageUrl(path, base, map))).toBe(href(buildCdnUrl(base, map, path)));
+  });
+
+  test.each([
+    ['a.png', 'https://c/maps', ''],
+    ['a.png', 'https://c/maps/', undefined],
+  ])('no map name: %p, base %p, map %p (was base//a.png)', (path, base, map) => {
+    const url = buildFullImageUrl(path, base, map);
+    expect(url).not.toMatch(/[^:]\/\//);
+    expect(href(url)).toBe(href(buildCdnUrl(base, map, path)));
   });
 });
