@@ -334,7 +334,9 @@ function App() {
   // REFACTOR STEP 1: Initialize graph operations hook
   // This replaces individual handleFitToView, handleRotateMap, etc. functions
   const graphOps = useGraphOperations({
-    cy: getCytoscapeInstance(),
+    // Pass the getter, not the instance: a captured instance stayed alive in memoized
+    // callbacks after an import replaced it (GitHub #40), and could be a destroyed one.
+    cy: getCytoscapeInstance,
     dispatch: dispatchAppState,
     graph: {
       nodes: graphData.nodes,

@@ -15,6 +15,13 @@ export function wireEvents(cy, callbacks, mode = 'editing') {
     return () => {};
   }
   cy.__eventsWired = true;
+
+  // Register through on() so cleanup removes exactly these handlers. Other modules
+  // (mount.js 'destroy' → placeholder unsubscribe, the overlay manager, appear-on-add)
+  // add their own listeners to the same instance; removing all listeners
+  // (cy.removeListener('*')) dropped them and leaked every unmounted instance (#40).
+  const registered = [];
+  const on = (...args) => { registered.push(args); cy.on(...args); };
   
   const { onNodeSelectionChange, onEdgeSelectionChange, onNodeClick, onEdgeClick, onNodeDoubleClick, onEdgeDoubleClick, onBackgroundClick, onNodeMove } = callbacks;
 
@@ -97,7 +104,7 @@ export function wireEvents(cy, callbacks, mode = 'editing') {
 
   cy.nodes('.entry-parent').forEach(syncParentStateToChild);
 
-    cy.on('select unselect', 'node.entry-parent', (evt) => {
+    on('select unselect', 'node.entry-parent', (evt) => {
     const parent = evt.target; 
     syncParentStateToChild(parent);
 
@@ -130,7 +137,7 @@ export function wireEvents(cy, callbacks, mode = 'editing') {
     handleNodeSelect();
   });
 
-  cy.on('select unselect', 'edge', (evt) => {
+  on('select unselect', 'edge', (evt) => {
     if (evt.type === 'select' && !evt.target.hasClass('search-glow')) {
       cy.elements('.search-glow').removeClass('search-glow');
     }
@@ -143,18 +150,18 @@ export function wireEvents(cy, callbacks, mode = 'editing') {
   // (movement), not by 'grab' (mouse down): each click of a double-click is a grab/free
   // pair, and dbltap fires between them — with the flag set on grab, the resize
   // animation (startNodeResizeAnimation) always skipped itself.
-  cy.on('grab free', 'node.entry-parent', (evt) => {
+  on('grab free', 'node.entry-parent', (evt) => {
     syncParentStateToChild(evt.target);
     if (evt.type === 'free') setCyFlag(cy, '_overlay_dragging', false);
   });
   // Runs per mousemove while dragging; setCyFlag only writes when the value changes and
   // never restyles (see cyFlags.js).
-  cy.on('drag', 'node.entry-parent', () => {
+  on('drag', 'node.entry-parent', () => {
     setCyFlag(cy, '_overlay_dragging', true);
   });
 
   if (mode === 'playing') {
-    cy.on('select', (evt) => {
+    on('select', (evt) => {
       if (isSearchInProgress()) {
         printDebug(`🎮 Playing mode: ignoring select event during search for ${evt.target.id()}`);
         return;
@@ -168,7 +175,7 @@ export function wireEvents(cy, callbacks, mode = 'editing') {
     });
   }
 
-  cy.on('tap', 'node.entry-parent', (evt) => {
+  on('tap', 'node.entry-parent', (evt) => {
     if (mode === 'playing') {
       const node = evt.target;
       const wasSelected = node.selected();
@@ -188,7 +195,7 @@ export function wireEvents(cy, callbacks, mode = 'editing') {
     handleNodeClick(evt);
   });
 
-  cy.on('tap', 'edge', (evt) => {
+  on('tap', 'edge', (evt) => {
     if (mode === 'playing') {
       const e = evt.target; const was = e.selected();
       setTimeout(() => { if (was) e.unselect(); else handleEdgeClick(evt); }, 0); 
@@ -197,7 +204,7 @@ export function wireEvents(cy, callbacks, mode = 'editing') {
     handleEdgeClick(evt);
   });
   
-  cy.on('tap', (evt) => { 
+  on('tap', (evt) => { 
     if (evt.target === cy) { 
       cy.elements().unselect(); 
       cy.elements('.search-glow').removeClass('search-glow');
@@ -205,11 +212,11 @@ export function wireEvents(cy, callbacks, mode = 'editing') {
     } 
   });
 
-  cy.on('dbltap', 'node.entry-parent', (evt) => { if (mode !== 'editing') return; handleNodeDoubleClick(evt); });
-  cy.on('dbltap', 'edge', (evt) => { if (mode !== 'editing') return; handleEdgeDoubleClick(evt); });
+  on('dbltap', 'node.entry-parent', (evt) => { if (mode !== 'editing') return; handleNodeDoubleClick(evt); });
+  on('dbltap', 'edge', (evt) => { if (mode !== 'editing') return; handleEdgeDoubleClick(evt); });
 
   // Drag end updates position (only parents are draggable)
-  cy.on('dragfree', 'node.entry-parent', (evt) => {
+  on('dragfree', 'node.entry-parent', (evt) => {
     syncParentStateToChild(evt.target);
     handleNodeMove(evt);
     refreshOverlayPositions(cy);
@@ -248,12 +255,13 @@ export function wireEvents(cy, callbacks, mode = 'editing') {
   container.addEventListener('touchmove', debouncedTouchMoveHandler, { passive: true });
 
   // add pointer styles to nodes and edges
-  cy.on('mouseover', 'node.entry-parent, edge', (evt) => { evt.cy.container().style.cursor = 'pointer'; });
-  cy.on('mouseout', 'node.entry-parent, edge', (evt) => { evt.cy.container().style.cursor = 'default'; });
+  on('mouseover', 'node.entry-parent, edge', (evt) => { evt.cy.container().style.cursor = 'pointer'; });
+  on('mouseout', 'node.entry-parent, edge', (evt) => { evt.cy.container().style.cursor = 'default'; });
 
   return () => {
     printDebug('🧹 [cyAdapter] Removing event listeners');
-    cy.removeListener('*');
+    registered.forEach(args => cy.off(...args));
+    registered.length = 0;
     container.removeEventListener('mouseup', mouseupHandler);
     container.removeEventListener('wheel', debouncedWheelHandler);
     container.removeEventListener('touchend', touchEndHandler);
