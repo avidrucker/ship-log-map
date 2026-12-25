@@ -80,7 +80,7 @@ export function syncElements(cy, graph, options = {}) {
   const currentZoom = cy.zoom();
   const currentPan = cy.pan();
   const currentPositions = {};
-  cy.nodes().forEach(node => { currentPositions[node.id()] = node.position(); });
+  cy.nodes().forEach(node => { const p = node.position(); currentPositions[node.id()] = { x: p.x, y: p.y }; });
 
   // Compare only domain-built nodes. Overlay badges (node/edge note counts, unseen "!")
   // are added by overlayManager with data.__overlay=true; counting them here made every
@@ -134,20 +134,52 @@ export function syncElements(cy, graph, options = {}) {
       return el;
     });
 
-    // *** FIX: Replace elements but preserve background node ***
+    // Incremental structural update (GitHub #41): remove only elements that are gone,
+    // add only new ones, and update the data of the rest in place. Removing and re-adding
+    // every element fired an add/remove event per element, each of which re-ran the
+    // overlay refresh, and froze the UI (576 ms per "Add New Node" on Gaia Yoga).
+    // Kept elements keep their object identity, position, selection and classes.
+    const newIds = new Set(newElements.map(el => el.data.id));
+    const isStale = (el) => {
+      if (el.id() === '__background_image_node__') return false;
+      if (el.data('__overlay')) {
+        // A note/unseen badge goes when its host node or edge goes; the overlay
+        // refresh after the sync re-creates or recounts the rest.
+        const host = el.data('hostId') || el.data('edgeId');
+        return Boolean(host) && !newIds.has(host);
+      }
+      return !newIds.has(el.id());
+    };
+
     cy.startBatch();
 
-    // Remove only non-background elements
-    cy.elements().not('#__background_image_node__').remove();
+    cy.elements().filter(isStale).remove();
 
-    // add new elements
-    cy.add(modifiedElements);
+    const eleById = new Map();
+    cy.elements().forEach(el => eleById.set(el.id(), el));
+    const toAddNodes = [];
+    const toAddEdges = [];
+    modifiedElements.forEach(newEl => {
+      const el = eleById.get(newEl.data.id);
+      if (el) {
+        if (dataDiffers(el, newEl.data)) el.data(newEl.data);
+      } else if (newEl.group === 'edges') {
+        toAddEdges.push(newEl);
+      } else {
+        toAddNodes.push(newEl);
+      }
+    });
+    // Nodes first: an edge's endpoints and an entry's parent must exist when it is added.
+    if (toAddNodes.length) cy.add(toAddNodes);
+    if (toAddEdges.length) cy.add(toAddEdges);
 
-    // Restore saved positions inside the same batch — positions can be written
-    // while style recalcs are deferred; this saves a second full-graph traversal.
+    // Existing nodes keep their on-screen positions (cy may be ahead of the domain, e.g.
+    // right after a drag). Nothing was re-added, so only restore positions that moved.
     cy.nodes().forEach(node => {
       const savedPosition = currentPositions[node.id()];
-      if (savedPosition) node.position(savedPosition);
+      if (!savedPosition) return;
+      const p = node.position();
+      if (p.x !== savedPosition.x || p.y !== savedPosition.y) node.position(savedPosition);
     });
 
     cy.endBatch();
