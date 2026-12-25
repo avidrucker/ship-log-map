@@ -21,6 +21,20 @@ describe('toRenderUrl', () => {
     expect(created[0].size).toBe(4000); // decoded bytes, not base64 text
   });
 
+  test('the Blob holds exactly the decoded bytes (every byte value, in order)', async () => {
+    // A blank image of the right size would also pass a size-only check (GitHub #43).
+    const bytes = Array.from({ length: 4096 }, (_, i) => (i * 37 + 11) % 256);
+    const b64 = btoa(String.fromCharCode(...bytes));
+    toRenderUrl(`data:image/png;base64,${b64}`);
+    const buf = await new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(new Uint8Array(r.result));
+      r.onerror = reject;
+      r.readAsArrayBuffer(created[0]);
+    });
+    expect(Array.from(buf)).toEqual(bytes);
+  });
+
   test('the same data URL maps to the same blob URL (one Blob per image)', () => {
     const u = big();
     expect(toRenderUrl(u)).toBe(toRenderUrl(u));
