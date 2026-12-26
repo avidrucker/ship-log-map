@@ -19,7 +19,6 @@ import { decideLoadedMode, planBackground } from '../../contexts/map/application
  * @param {Function} params.onOpenShareModal - Share modal opener from useModalState
  * @param {Function} params.setGraphData - Graph data setter
  * @param {Function} params.clearCytoscapeSelections - Cytoscape selection clearer
- * @param {Object} params.defaultShipLogData - Default map data for coord hydration
  * @param {Function} params.getCanEditFromQuery - Function to check edit permissions
  * @param {Function} params.hasAnyQueryParams - Function to check for query params
  * @returns {Object} Import/export operation functions
@@ -32,7 +31,6 @@ export function useImportExport({
   onOpenShareModal,
   setGraphData,
   clearCytoscapeSelections,
-  defaultShipLogData,
   getCanEditFromQuery,
   hasAnyQueryParams
 }) {
@@ -75,22 +73,6 @@ export function useImportExport({
     return { nodes: normNodes, edges: normEdges, notes, mode, mapName, cdnBaseUrl, orientation, compassVisible, bgImage };
   }, []);
 
-  // Helper function to hydrate coordinates if missing (moved from App.jsx)
-  const hydrateCoordsIfMissing = useCallback((graph, defaultGraph) => {
-    const hasAllCoords = graph.nodes.every(n => typeof n.x === "number" && typeof n.y === "number");
-    if (hasAllCoords) return graph;
-
-    const defMap = new Map(defaultGraph.nodes.map(n => [n.id, n]));
-    return {
-      ...graph,
-      nodes: graph.nodes.map(n => {
-        if (typeof n.x === "number" && typeof n.y === "number") return n;
-        const d = defMap.get(n.id);
-        return { ...n, x: d?.x ?? 0, y: d?.y ?? 0 };
-      })
-    };
-  }, []);
-
   const handleFileSelect = useCallback(async (event) => {
     const file = event.target.files[0];
     if (!file) return;
@@ -100,15 +82,14 @@ export function useImportExport({
     try {
       const result = await loadAndValidateRumorMapFromFile(file);
       if (result.isValid) {
-        // normalize, hydrate coords, persist
+        // normalize, persist
         const g1 = normalizeGraphData(result.data);
-        const g2 = hydrateCoordsIfMissing(g1, defaultShipLogData);
         
         // Decide effective mode from URL policy
         const canEditNow = getCanEditFromQuery() || !hasAnyQueryParams();
         const effectiveMode = decideLoadedMode('file', { mapMode: g1.mode, canEdit: canEditNow });
         
-        setGraphData({ ...g2, mode: effectiveMode });
+        setGraphData({ ...g1, mode: effectiveMode });
         dispatch({ type: ACTION_TYPES.SET_MODE, payload: { mode: effectiveMode } });
 
         // Set map name if it's included in the imported data
@@ -193,8 +174,6 @@ export function useImportExport({
   }, [
     dispatch, 
     normalizeGraphData, 
-    hydrateCoordsIfMissing, 
-    defaultShipLogData, 
     getCanEditFromQuery, 
     hasAnyQueryParams, 
     setGraphData, 

@@ -21,7 +21,6 @@ function run(search, data) {
   const p = {
     appState: { lastLoadedMapUrl: '' },
     dispatchAppState: jest.fn(),
-    defaultShipLogData: { nodes: [], edges: [] },
     setGraphData: jest.fn(),
     setBgImage: jest.fn(),
     setCdnLoadingState: jest.fn(),

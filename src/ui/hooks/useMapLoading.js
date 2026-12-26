@@ -1,7 +1,7 @@
 // src/hooks/useMapLoading.js
 
 import { useEffect, useRef } from 'react';
-import { normalizeGraphData, hydrateCoordsIfMissing } from '../../contexts/map/domain/mapNormalization';
+import { normalizeGraphData } from '../../contexts/map/domain/mapNormalization';
 import { hasAnyQueryParams, getCanEditFromQuery } from '../../adapters/browser/queryParams';
 import { printDebug } from '../../shared/debug';
 import { loadMapFromCdn } from '../../adapters/cdn/cdnMapLoader';
@@ -15,7 +15,6 @@ import { decideLoadedMode, planBackground } from '../../contexts/map/application
  * @param {Object} params - Hook parameters
  * @param {Object} params.appState - Current app state 
  * @param {Function} params.dispatchAppState - App state dispatch function
- * @param {Object} params.defaultShipLogData - Default ship log data
  * @param {Function} params.setGraphData - Function to set graph data
  * @param {Function} params.setBgImage - Function to set background image
  * @param {Function} params.setCdnLoadingState - Function to set CDN loading state
@@ -32,7 +31,6 @@ import { decideLoadedMode, planBackground } from '../../contexts/map/application
 export function useMapLoading({
   appState,
   dispatchAppState,
-  defaultShipLogData,
   setGraphData,
   setBgImage,
   setCdnLoadingState,
@@ -92,8 +90,7 @@ export function useMapLoading({
           }
 
           if (result.success) {
-            const normalizedData = normalizeGraphData(result.data);
-            const hydratedData = hydrateCoordsIfMissing(normalizedData, defaultShipLogData);
+            const loadedData = normalizeGraphData(result.data);
 
             // --- MODE OVERRIDE LOGIC ---
             // This is the bit that ensures refresh doesn't yank the mode back to the JSON value when canedit=true or there are no params.
@@ -103,42 +100,42 @@ export function useMapLoading({
             // else honour the JSON; query params without canedit → read-only.
             const savedMode = (typeof loadModeFromLocal === 'function') ? loadModeFromLocal(null) : null; // null = nothing saved
             const forcedMode = decideLoadedMode('url', {
-              mapMode: hydratedData.mode,
+              mapMode: loadedData.mode,
               canEdit: canEditFromQuery || !hasQueryParams,
               savedMode,
             });
             
-            const hydratedDataWithMode = { ...hydratedData, mode: forcedMode };
-            setGraphData(hydratedDataWithMode);
+            const loadedDataWithMode = { ...loadedData, mode: forcedMode };
+            setGraphData(loadedDataWithMode);
             dispatchAppState({ type: ACTION_TYPES.SET_MODE, payload: { mode: forcedMode } });
             saveModeToLocal(forcedMode);
 
             // Update app state with loaded data
-            if (typeof hydratedData.mapName === 'string') {
-              dispatchAppState({ type: ACTION_TYPES.SET_MAP_NAME, payload: { mapName: hydratedData.mapName } });
+            if (typeof loadedData.mapName === 'string') {
+              dispatchAppState({ type: ACTION_TYPES.SET_MAP_NAME, payload: { mapName: loadedData.mapName } });
             }
-            if (typeof hydratedData.cdnBaseUrl === 'string') {
-              dispatchAppState({ type: ACTION_TYPES.SET_CDN_BASE_URL, payload: { cdnBaseUrl: hydratedData.cdnBaseUrl } });
+            if (typeof loadedData.cdnBaseUrl === 'string') {
+              dispatchAppState({ type: ACTION_TYPES.SET_CDN_BASE_URL, payload: { cdnBaseUrl: loadedData.cdnBaseUrl } });
             }
-            if (typeof hydratedData.orientation === 'number') {
-              dispatchAppState({ type: ACTION_TYPES.SET_ORIENTATION, payload: { orientation: hydratedData.orientation } });
+            if (typeof loadedData.orientation === 'number') {
+              dispatchAppState({ type: ACTION_TYPES.SET_ORIENTATION, payload: { orientation: loadedData.orientation } });
             }
-            if (typeof hydratedData.compassVisible === 'boolean') {
-              dispatchAppState({ type: ACTION_TYPES.SET_COMPASS_VISIBLE, payload: { visible: hydratedData.compassVisible } });
+            if (typeof loadedData.compassVisible === 'boolean') {
+              dispatchAppState({ type: ACTION_TYPES.SET_COMPASS_VISIBLE, payload: { visible: loadedData.compassVisible } });
             }
             
             // Handle background image loading
-            if (typeof hydratedData.bgImage === 'object' && hydratedData.bgImage !== null) {
-              const plan = planBackground('url', hydratedData.bgImage);
+            if (typeof loadedData.bgImage === 'object' && loadedData.bgImage !== null) {
+              const plan = planBackground('url', loadedData.bgImage);
               let bgImageToSet = plan.kind === 'set' ? plan.bgImage : null;
-              printDebug(`🖼️ URL LOAD: BG plan for ${hydratedData.mapName}:`, plan.kind, plan.fileName || '');
+              printDebug(`🖼️ URL LOAD: BG plan for ${loadedData.mapName}:`, plan.kind, plan.fileName || '');
               if (plan.kind === 'load') {
                 try {
                   // ⬇️ fullSize=true (do not cache, no thumb)
                   const rawDataUrl = await loadImageWithFallback(
                     plan.fileName,
-                    hydratedData.mapName,
-                    hydratedData.cdnBaseUrl || cdnBaseUrl,
+                    loadedData.mapName,
+                    loadedData.cdnBaseUrl || cdnBaseUrl,
                     { fullSize: true }
                   );
                   // ⬇️ convert heavy PNG/JPEG to WebP, clamp size to 2048px
@@ -213,7 +210,6 @@ export function useMapLoading({
     clearUndoState, 
     cdnBaseUrl, 
     setBgImage,
-    defaultShipLogData,
     setGraphData,
     setCdnLoadingState,
     setIsLoadingFromCDN,
