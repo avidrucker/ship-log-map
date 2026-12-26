@@ -22,12 +22,10 @@ function makeParams(overrides = {}) {
       bgImage: { included: false, imageUrl: '', x: 0, y: 0, scale: 100, opacity: 100, visible: false },
       ...d
     }),
-    hydrateCoordsIfMissing: (g) => g,
     setGraphData: jest.fn(),
     dispatchAppState: jest.fn(),
     clearCytoscapeSelections: jest.fn(),
     clearUndoState: jest.fn(),
-    defaultShipLogData: { nodes: [], edges: [] },
     ACTION_TYPES,
     setBgImage: jest.fn(),
     ...overrides,

@@ -10,14 +10,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { buildElementsFromDomain } from './adapters/cytoscape/cytoscapeAdapter.js';
 import cytoscapeStyles from './adapters/cytoscape/stylesheet.js';
-import { normalizeGraphData, hydrateCoordsIfMissing } from './contexts/map/domain/mapNormalization.js';
+import { normalizeGraphData } from './contexts/map/domain/mapNormalization.js';
 import { getNotesForTarget, hasContent } from './contexts/map/domain/notes.js';
 import { makeVisitedLookup } from './contexts/exploration/domain/visitedLookup.js';
 import { bgCssTransform } from './contexts/background/domain/bgTransform.js';
 import { generateImageFilename, generateImagePath, getNodeImageUrl } from './adapters/images/imageProcessing.js';
 import { serializeGraph, deserializeGraph } from './contexts/map/domain/graphOps.js';
 import { validateRumorMap } from './contexts/map/domain/mapValidation.js';
-import defaultShipLogData from './contexts/map/domain/defaultMap.json';
 
 const GOLDEN = path.resolve('test-support/golden/characterization.json');
 
@@ -50,7 +49,8 @@ function compute() {
     elementsPlaying: buildElementsFromDomain(graph, { mode: 'playing' }),
     stylesheet: cytoscapeStyles,
     normalized: normalizeGraphData({ nodes: [{ id: 'n' }], edges: [{ source: 'n', target: 'n' }] }),
-    hydrated: hydrateCoordsIfMissing(normalizeGraphData({ nodes: [{ id: 'untitled1', title: 'x' }], edges: [] }), defaultShipLogData),
+    // Key kept from when hydrateCoordsIfMissing ran here: removing it left the value unchanged.
+    hydrated: normalizeGraphData({ nodes: [{ id: 'untitled1', title: 'x' }], edges: [] }),
     notes: [getNotesForTarget(graph, 'Alpha'), getNotesForTarget(graph, 'nope'), hasContent(graph, 'Alpha'), hasContent(graph, 'Beta')],
     visited: ['Alpha', 'Beta', 'Alpha__Beta'].map(id => [id, typeof vis === 'function' ? vis(id) : (vis.isVisited?.(id) ?? vis[id])]),
     bgTransform: bgCssTransform({ panX: 10, panY: -5, zoom: 2, tx: 3, ty: 4, s: 1.5 }),

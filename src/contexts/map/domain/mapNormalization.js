@@ -1,10 +1,8 @@
 // src/utils/mapHelpers.js
 
 /**
- * Map data normalization and hydration utilities
+ * Map data normalization
  */
-
-import { printDebug } from '../../../shared/debug.js';
 
 // Ensure every node has size/color/x/y; every edge has id & direction
 export function normalizeGraphData(data) {
@@ -45,42 +43,5 @@ export function normalizeGraphData(data) {
       visible: false,
       included: false
     }
-  };
-}
-
-// Assign missing coordinates using the default graph as reference
-export function hydrateCoordsIfMissing(graph, defaultGraph) {
-  if (!graph || !defaultGraph) return graph;
-
-  const defaultById = new Map(defaultGraph.nodes.map(dn => [dn.id, dn]));
-  const defaultByTitle = new Map(defaultGraph.nodes.map(dn => [dn.title, dn]));
-
-  const hydratedNodes = graph.nodes.map(node => {
-    if (typeof node.x === 'number' && typeof node.y === 'number') {
-      return node; // Already has coordinates
-    }
-
-    const defaultNode = defaultById.get(node.id) ?? defaultByTitle.get(node.title);
-    if (defaultNode) {
-      printDebug(`🎯 [mapHelpers] Hydrating coordinates for node "${node.id}" from default: (${defaultNode.x}, ${defaultNode.y})`);
-      return {
-        ...node,
-        x: defaultNode.x,
-        y: defaultNode.y
-      };
-    }
-
-    // Fallback to origin
-    printDebug(`⚠️ [mapHelpers] No default coordinates found for node "${node.id}", using (0, 0)`);
-    return {
-      ...node,
-      x: 0,
-      y: 0
-    };
-  });
-  
-  return {
-    ...graph,
-    nodes: hydratedNodes
   };
 }

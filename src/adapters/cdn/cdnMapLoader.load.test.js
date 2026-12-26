@@ -18,13 +18,11 @@ function makeParams(overrides = {}) {
     setCdnLoadingState: jest.fn(),
     setIsLoadingFromCDN: jest.fn(),
     currentCdnLoadRef: { current: null },
-    normalizeGraphData: (d) => ({ ...d }),
-    hydrateCoordsIfMissing: (g) => ({ ...g, hydrated: true }),
+    normalizeGraphData: (d) => ({ ...d, normalized: true }),
     setGraphData: jest.fn(),
     dispatchAppState: jest.fn(),
     clearCytoscapeSelections: jest.fn(),
     clearUndoState: jest.fn(),
-    defaultShipLogData: { nodes: [], edges: [] },
     ACTION_TYPES,
     setBgImage: jest.fn(),
     ...overrides,
@@ -52,13 +50,13 @@ describe('handleLoadFromCdn — success', () => {
     expect(global.fetch).toHaveBeenCalledWith('https://cdn.example.com/maps/default_map.json');
   });
 
-  test('sets hydrated graph data and dispatches map metadata', async () => {
+  test('sets normalized graph data and dispatches map metadata', async () => {
     global.fetch = okFetch();
     const p = makeParams();
     await handleLoadFromCdn(p);
     expect(p.setGraphData).toHaveBeenCalledTimes(1);
     const g = p.setGraphData.mock.calls[0][0];
-    expect(g.hydrated).toBe(true);
+    expect(g.normalized).toBe(true);
     expect(g.nodes).toEqual(MAP_JSON.nodes);
     expect(payloadOf(p, ACTION_TYPES.SET_MAP_NAME)).toEqual({ mapName: 'Gaia Yoga' });
     expect(payloadOf(p, ACTION_TYPES.SET_CDN_BASE_URL)).toEqual({ cdnBaseUrl: 'https://cdn.example.com/maps' });

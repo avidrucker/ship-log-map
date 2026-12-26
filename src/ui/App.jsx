@@ -72,7 +72,7 @@ import { useBgImageState } from "./background/useBgImageState";
 // import { loadImageWithFallback } from "../adapters/cdn/imageLoader.js";
 // import { dataUrlOrBlobToWebpDataUrl } from "../adapters/images/imageProcessing.js"
 // import { serializeGraph } from "../contexts/map/domain/graphOps.js";
-import { normalizeGraphData, hydrateCoordsIfMissing } from "../contexts/map/domain/mapNormalization.js";
+import { normalizeGraphData } from "../contexts/map/domain/mapNormalization.js";
 
 // 🚀 New imports: centralized persistence + edge id helper
 import { loadFromLocal, saveModeToLocal, loadModeFromLocal, loadUndoStateFromLocal, loadMapNameFromLocal, loadUniversalMenuCollapsed, loadGraphControlsCollapsed, loadCameraInfoCollapsed } from "../adapters/storage/localStorageRepository.js";
@@ -305,7 +305,6 @@ function App() {
     onOpenShareModal: openShareModal,
     setGraphData,
     clearCytoscapeSelections,
-    defaultShipLogData,
     getCanEditFromQuery,
     hasAnyQueryParams
   });
@@ -360,7 +359,6 @@ function App() {
   useMapLoading({
     appState,
     dispatchAppState,
-    defaultShipLogData,
     setGraphData,
     setBgImage,
     clearUndoState,
@@ -739,12 +737,10 @@ function App() {
       setIsLoadingFromCDN,
       currentCdnLoadRef,
       normalizeGraphData,
-      hydrateCoordsIfMissing,
       setGraphData,
       dispatchAppState,
       clearCytoscapeSelections,
       clearUndoState,
-      defaultShipLogData,
       ACTION_TYPES,
       setBgImage
     });

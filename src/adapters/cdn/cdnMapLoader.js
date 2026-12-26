@@ -65,12 +65,10 @@ export async function handleLoadFromCdn({
   setIsLoadingFromCDN,
   currentCdnLoadRef,
   normalizeGraphData,
-  hydrateCoordsIfMissing,
   setGraphData,
   dispatchAppState,
   clearCytoscapeSelections,
   clearUndoState,
-  defaultShipLogData,
   ACTION_TYPES,
   setBgImage,
 }) {
@@ -107,7 +105,6 @@ export async function handleLoadFromCdn({
     if (currentCdnLoadRef.current !== mapUrl) return;
     if (result.success) {
       const g1 = normalizeGraphData(result.data);
-      const g2 = hydrateCoordsIfMissing(g1, defaultShipLogData);
 
       // Determine effective mode based on canedit + presence of ANY query params
       const search = window.location.search;
@@ -115,8 +112,8 @@ export async function handleLoadFromCdn({
       const params = new URLSearchParams(search);
       const canEdit = (params.get('canedit') === 'true') || !hasQuery;
       const effectiveMode = decideLoadedMode('cdn', { mapMode: g1.mode, canEdit });
-      const g2WithMode = { ...g2, mode: effectiveMode };
-      setGraphData(g2WithMode);
+      const g1WithMode = { ...g1, mode: effectiveMode };
+      setGraphData(g1WithMode);
 
     // 🖼️ Background image: honor JSON + default filename
     try {

@@ -1,9 +1,10 @@
 // e2e/coord-hydration.spec.js
 // What position a node gets when its map JSON has no x/y, on each of the three load paths.
-// Link and CDN paths run "normalize, then hydrateCoordsIfMissing(default map)"; the file path
-// validates first and rejects such a map.
+// Link and CDN paths: normalizeGraphData writes 0 for missing x/y. File path: validateNode
+// rejects the map. (Before issue 44 a hydrateCoordsIfMissing step ran after normalize; it never
+// changed a position, and was removed. This spec gave the same results before and after.)
 // Default map (src/contexts/map/domain/defaultMap.json): node "untitled1" at (547, 264).
-/* global Buffer, process */
+/* global Buffer */
 import { test, expect } from '@playwright/test';
 import { openApp, importMap, waitForGraph, FIXTURE } from './helpers/app.js';
 
@@ -40,14 +41,10 @@ const storedPositions = (page) => page.evaluate(() => {
 async function expectPositions(page) {
   await expect.poll(() => storedPositions(page), { timeout: 15000 }).toEqual({
     A: [111, 222],          // control: own coordinates kept
-    untitled1: EXPECT_UNTITLED1,
+    untitled1: [0, 0],      // the default map has untitled1 at (547, 264): not used
     Q: [0, 0],              // no default match: origin
   });
 }
-
-// Current behaviour: (0, 0). Set COORD_PROVE=1 when running against a build whose
-// normalizers keep missing x/y undefined; the prove arm then expects the default (547, 264).
-const EXPECT_UNTITLED1 = process.env.COORD_PROVE ? [547, 264] : [0, 0];
 
 test('file import (Load JSON) rejects the map: validateNode requires numeric x/y', async ({ page }) => {
   await openApp(page);
