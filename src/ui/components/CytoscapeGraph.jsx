@@ -30,7 +30,7 @@ import {
   hasPendingGrayscaleConversions, 
   updateCompletedGrayscaleImages 
 } from "../../adapters/images/grayscale.js";
-import { setNoteCountsVisible, refreshPositions as refreshOverlayPositions } from '../../adapters/cytoscape/overlays.js';
+import { setNoteCountsVisible, attachDragBadgeUpdater } from '../../adapters/cytoscape/overlays.js';
 import { printDebug, printError, printWarn } from "../../shared/debug.js";
 import { TEST_ICON_SVG } from "../../shared/testAssets.js";
 import { GRAYSCALE_IMAGES, DEV_MODE } from "../../shared/config/features.js";
@@ -184,40 +184,7 @@ function CytoscapeGraph({
   }, []);
 
   // ---- Helpers: attach/detach edge-count (note bubble) live reposition rAF ----
-  const attachEdgeCountLiveUpdater = React.useCallback((cy) => {
-    let rafId = null;
-    let lastUpdateTime = 0;
-    const MIN_UPDATE_INTERVAL = 100; // Max 10 updates per second
-
-    const scheduleUpdate = () => {
-      // Check time FIRST — if a RAF is already pending, let it fire rather than
-      // cancelling it (the old cancel-before-check pattern lost pending updates).
-      const now = performance.now();
-      if (now - lastUpdateTime < MIN_UPDATE_INTERVAL) return; // too soon
-      if (rafId !== null) return;                             // already scheduled
-
-      rafId = requestAnimationFrame(() => {
-        rafId = null;
-        lastUpdateTime = performance.now();
-        try {
-          refreshOverlayPositions(cy);
-        } catch (e) {
-          printWarn('edge-count update failed:', e);
-        }
-      });
-    };
-
-    cy.on('drag', 'node.entry-parent', scheduleUpdate);
-    cy.on('dragfree', 'node.entry-parent', scheduleUpdate);
-
-    const cleanup = () => {
-      if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
-      cy.off('drag', 'node.entry-parent', scheduleUpdate);
-      cy.off('dragfree', 'node.entry-parent', scheduleUpdate);
-    };
-
-    return cleanup;
-  }, []);
+  const attachEdgeCountLiveUpdater = React.useCallback((cy) => attachDragBadgeUpdater(cy), []);
 
   // ------------------- Mount once -------------------
   useEffect(() => {
