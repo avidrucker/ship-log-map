@@ -13,6 +13,34 @@ import { buildElementsFromDomain } from "./elements.js";
 import { pendingImageLoads, pendingNodeImageUpdates, getActiveCy, setActiveCy } from "./adapterState.js";
 
 // Create & mount Cytoscape instance
+// Renderer settings shared by both mount paths. Values unchanged from before issue 59.
+export const RENDERER_OPTIONS = Object.freeze({
+  pixelRatio: 1,
+  motionBlur: true,
+  textureOnViewport: false,
+  hideLabelsOnViewport: true,  // skip label rendering while moving
+  hideEdgesOnViewport: false,
+});
+
+/**
+ * Issue 59: switch Cytoscape's motion blur off only while nodes are being dragged.
+ * Measured (frame-report.mjs, 504 nodes, 10 alternating runs): motion blur off everywhere
+ * halved slow drag frames but added slow frames to pan and zoom; this keeps it on for those.
+ * Cytoscape already does the same during box selection. `motionBlurEnabled` is internal
+ * renderer state, read on every draw; e2e/renderer-settings.spec.js pins the behaviour so a
+ * Cytoscape upgrade can't break it unnoticed. Returns a cleanup function.
+ */
+export function installDragMotionBlurOff(cy) {
+  const r = cy.renderer?.();
+  if (!r || !('motionBlurEnabled' in r)) return () => {};
+  const initial = r.motionBlurEnabled;
+  const off = () => { r.motionBlurEnabled = false; };
+  const restore = () => { r.motionBlurEnabled = initial; };
+  cy.on('grab', 'node', off);
+  cy.on('free', 'node', restore);
+  return () => { cy.off('grab', 'node', off); cy.off('free', 'node', restore); restore(); };
+}
+
 export async function mountCy({ container, graph, styles = cytoscapeStyles, mode = 'editing' }) {
   let cy;
   const unsubscribePlaceholder = onDefaultPlaceholderLoaded((mapName, dataUrl) => {
@@ -115,11 +143,7 @@ export async function mountCy({ container, graph, styles = cytoscapeStyles, mode
       style: styles,
       elements,
       selectionType: mode === 'editing' ? "additive" : "single",
-      pixelRatio: 1,
-      motionBlur: true,
-      textureOnViewport: false,
-      hideLabelsOnViewport: true,  // skip label rendering while moving
-      hideEdgesOnViewport: false,
+      ...RENDERER_OPTIONS,
       layout: { name: 'preset' }
     });
 
@@ -129,6 +153,7 @@ export async function mountCy({ container, graph, styles = cytoscapeStyles, mode
     });
 
     attachOverlayManager(cy);
+    const detachDragMotionBlurOff = installDragMotionBlurOff(cy);
     // Kill any queued animations that were scheduled pre-attach
     try { 
       cy.$('node.edge-note-count, node.edge-unseen, node.note-count, node.unseen').stop(true, true); 
@@ -143,6 +168,7 @@ export async function mountCy({ container, graph, styles = cytoscapeStyles, mode
           unsubscribePlaceholder(); 
           detachAppearAnimation?.();
           detachOverlayManager(cy);
+          detachDragMotionBlurOff();
         } catch { /* noop */ } 
       }); 
     } catch { /* noop */ }
@@ -168,11 +194,7 @@ export async function mountCy({ container, graph, styles = cytoscapeStyles, mode
       style: styles,
       elements,
       selectionType: mode === 'editing' ? "additive" : "single",
-      pixelRatio: 1,
-      motionBlur: true,
-      textureOnViewport: false,
-      hideLabelsOnViewport: true,  // skip label rendering while moving
-      hideEdgesOnViewport: false,
+      ...RENDERER_OPTIONS,
       layout: { name: 'preset' }
     });
 
@@ -182,6 +204,7 @@ export async function mountCy({ container, graph, styles = cytoscapeStyles, mode
     });
     
     attachOverlayManager(cy);
+    const detachDragMotionBlurOff = installDragMotionBlurOff(cy);
     // Kill any queued animations that were scheduled pre-attach
     try { 
       cy.$('node.edge-note-count, node.edge-unseen, node.note-count, node.unseen').stop(true, true); 
@@ -195,6 +218,7 @@ export async function mountCy({ container, graph, styles = cytoscapeStyles, mode
           unsubscribePlaceholder(); 
           detachAppearAnimation?.();
           detachOverlayManager(cy);
+          detachDragMotionBlurOff();
         } catch { /* noop */ } 
       }); 
     } catch { /* noop */ }
