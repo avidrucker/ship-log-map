@@ -16,10 +16,31 @@ export function useLocalPersistence({
   universalMenuCollapsed, graphControlsCollapsed, cameraInfoCollapsed,
 }) {
   const persistTimerRef = useRef(null);
+  const pendingSaveRef = useRef(null); // the debounced save not yet written, if any
+
+  // Issue 54: write a pending save right away when the page is left (reload, close, navigate),
+  // so the debounce can't drop the latest edit. pagehide only: a beforeunload listener keeps
+  // pages out of Firefox's back/forward cache.
+  useEffect(() => {
+    const flush = () => {
+      const pending = pendingSaveRef.current;
+      if (!pending) return;
+      clearTimeout(persistTimerRef.current);
+      pendingSaveRef.current = null;
+      saveToLocal(pending);
+    };
+    window.addEventListener('pagehide', flush);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+    };
+  }, []);
+
   useEffect(() => {
     // Don't persist while loading from CDN to avoid overwriting CDN data
     if (isLoadingFromCDN) {
       printDebug('[PERSISTENCE] Skipping persistence during CDN load');
+      clearTimeout(persistTimerRef.current);
+      pendingSaveRef.current = null;
       return;
     }
 
@@ -27,7 +48,9 @@ export function useLocalPersistence({
     // into a single localStorage write 500ms after the last change.
     clearTimeout(persistTimerRef.current);
     const dataWithModeAndName = { ...graphData, mode, mapName, cdnBaseUrl, orientation, bgImage };
+    pendingSaveRef.current = dataWithModeAndName;
     persistTimerRef.current = setTimeout(() => {
+      pendingSaveRef.current = null;
       printDebug('[PERSISTENCE] Saving to local:', {
         nodeCount: dataWithModeAndName.nodes.length,
         mapName: dataWithModeAndName.mapName,
