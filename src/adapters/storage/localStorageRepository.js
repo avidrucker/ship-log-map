@@ -32,10 +32,6 @@ const ORIENTATION_KEY = "ship_log_orientation_v1";
 const COMPASS_VISIBLE_KEY = "ship_log_compass_visible_v1";
 const LAST_QUERY_PARAMS_KEY = "ship_log_last_query_params_v1";
 
-export function newBlankMap() {
-  return { nodes: [], edges: [], notes: {}, mode: 'editing', __version: SCHEMA_VERSION };
-}
-
 export function saveToLocal(graph, key = STORAGE_KEY) {
   try {
     const g = deserializeGraph(graph);
@@ -149,56 +145,6 @@ export function loadFromLocal(key = STORAGE_KEY) {
     console.error("loadFromLocal failed:", e);
     return null;
   }
-}
-
-// For <input type="file"> (browser)
-export function loadFromFile(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = (err) => reject(err);
-    reader.onload = () => {
-      try {
-        const parsed = JSON.parse(reader.result);
-        const graph = deserializeGraph(parsed);
-
-        // Validate mode — normalizeGraph accepts any string, so sanitize here
-        if (!VALID_MODES.includes(graph.mode)) {
-          graph.mode = 'editing';
-        }
-        
-        // Include mapName if present in the imported data
-        if (parsed.mapName) {
-          graph.mapName = parsed.mapName;
-        }
-        
-        // Include cdnBaseUrl if present in the imported data (even if empty string)
-        if (typeof parsed.cdnBaseUrl === 'string') {
-          graph.cdnBaseUrl = parsed.cdnBaseUrl;
-        }
-
-        if (typeof parsed.orientation === 'number') {
-          graph.orientation = parsed.orientation;
-        }
-
-        if (typeof parsed.bgImage === 'object' && parsed.bgImage !== null) {
-          graph.bgImage = {
-            included: typeof parsed.bgImage.included === "boolean" ? parsed.bgImage.included : false,
-            imageUrl: typeof parsed.bgImage.imageUrl === 'string' ? parsed.bgImage.imageUrl : "",
-            x: Number.isFinite(parsed.bgImage.x) ? parsed.bgImage.x : 0,
-            y: Number.isFinite(parsed.bgImage.y) ? parsed.bgImage.y : 0,
-            scale: Number.isFinite(parsed.bgImage.scale) ? parsed.bgImage.scale : 100,
-            opacity: Number.isFinite(parsed.bgImage.opacity) ? parsed.bgImage.opacity : 100,
-            visible: typeof parsed.bgImage.visible === 'boolean' ? parsed.bgImage.visible : false
-          };
-        }
-
-        resolve(graph);
-      } catch (e) {
-        reject(e);
-      }
-    };
-    reader.readAsText(file);
-  });
 }
 
 export function saveUniversalMenuCollapsed(collapsed) {

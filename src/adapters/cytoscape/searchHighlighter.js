@@ -2,15 +2,6 @@
 import { printDebug } from '../../shared/debug';
 import { elementsByIds } from './byId.js';
 
-export function clearSearchHighlight(cy) {
-  printDebug("clearing search highlights...")
-  if (!cy) return;
-  cy.batch(() => {
-    cy.elements('.search-glow').removeClass('search-glow');
-    // do not globally unselect; caller controls behavior
-  });
-}
-
 let searchInProgress = false;
 let currentSearchIds = new Set();
 
@@ -46,10 +37,6 @@ export function isSearchInProgress() {
 
 export function isCurrentSearchSelection(elementId) {
   return currentSearchIds.has(elementId);
-}
-
-export function clearCurrentSearch() {
-  currentSearchIds.clear();
 }
 
 // Export the search IDs for debugging

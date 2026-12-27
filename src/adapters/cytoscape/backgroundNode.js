@@ -201,33 +201,6 @@ export function ensureBgNode(cy, { imageUrl, visible, opacity = 100, calibration
 }
 
 /**
- * Update background node opacity
- */
-export function updateBgNodeOpacity(cy, opacity) {
-  if (!cy || cy.destroyed()) return;
-  
-  const bgNode = cy.getElementById(BG_NODE_ID);
-  if (bgNode.length === 0) return;
-  
-  // *** FIX: Convert to normalized once, store percentage in data ***
-  const normalizedOpacity = opacity / 100;
-  
-  printDebug('🎨 [bgNodeAdapter] Updating opacity', {
-    opacityPercentage: opacity,
-    normalizedOpacity: normalizedOpacity,
-    previousDataOpacity: bgNode.data('opacity'),
-    previousStyleOpacity: bgNode.style('opacity')
-  });
-  
-  batchNodeUpdates(cy, () => {
-    bgNode.data({
-      opacityPct: opacity,     // optional UI copy
-      bgAlpha: normalizedOpacity
-    });
-});
-}
-
-/**
  * Remove the background node if it exists
  */
 export function removeBgNode(cy) {
@@ -240,42 +213,3 @@ export function removeBgNode(cy) {
   }
 }
 
-/**
- * Update background node calibration (position/scale)
- * This is called when user adjusts background image positioning
- */
-export function updateBgNodeCalibration(cy, calibration, imageWidth = 1000, imageHeight = 1000) {
-  if (!cy || cy.destroyed()) return;
-  
-  const bgNode = cy.getElementById(BG_NODE_ID);
-  if (bgNode.length === 0) {
-    printDebug('⚠️ [bgNodeAdapter] Cannot update calibration - bg node does not exist');
-    return;
-  }
-  
-  const geometry = calculateBgNodeGeometry(calibration, imageWidth, imageHeight);
-  
-  printDebug('📐 [bgNodeAdapter] Updating background node calibration', geometry);
-  
-  // Batch the calibration update
-  batchNodeUpdates(cy, () => {
-    const wasLocked = bgNode.locked();
-    if (wasLocked) bgNode.unlock();
-    
-    bgNode.position(geometry.position);
-    bgNode.style({
-      'width': geometry.width,
-      'height': geometry.height
-    });
-    
-    if (wasLocked) bgNode.lock();
-  });
-}
-
-/**
- * Check if background node exists
- */
-export function hasBgNode(cy) {
-  if (!cy || cy.destroyed()) return false;
-  return cy.getElementById(BG_NODE_ID).length > 0;
-}

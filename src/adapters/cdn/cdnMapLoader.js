@@ -261,20 +261,3 @@ export function buildAlternativeBaseUrls(cdnBaseUrl) {
   return alts;
 }
 
-// Validate and suggest correct CDN URLs
-export function validateCdnUrl(url) {
-  if (!url) return { isValid: false, suggestion: null, issues: ['URL empty'], originalUrl: url, suggestedUrl: null };
-  const issues = [];
-  let suggestion = url;
-  if (url.includes('github.com') && url.includes('/tree/')) {
-    issues.push('GitHub tree URL will not serve raw assets.');
-    suggestion = url.replace('/tree/', '/raw/');
-  }
-  if (url.endsWith('/')) {
-    suggestion = suggestion.replace(/\/+$/, '');
-  }
-  const urlPattern = /^https?:\/\/.+/;
-  if (!urlPattern.test(url)) issues.push('Must start with http(s)://');
-  return { isValid: issues.length === 0, suggestion: suggestion !== url ? suggestion : null, issues, originalUrl: url, suggestedUrl: suggestion };
-}
-
