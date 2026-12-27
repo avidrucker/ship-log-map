@@ -290,7 +290,51 @@ export function ensure(cy, model, mode = 'editing') {
 let isRefreshing = false; // Recursion guard
 
 //// Public: refresh positions only ///////////////////////////////////////////////////
-export function refreshPositions(cy) {
+/** Write a badge position only when it changes: each write dirties the badge's bounds and texture. */
+function setPos(badge, p) {
+  const cur = badge.position();
+  if (cur.x === p.x && cur.y === p.y) return;
+  badge.position({ x: p.x, y: p.y });
+}
+
+function edgeIdOfBadge(badge, ...suffixes) {
+  let id = badge.data('edgeId') || badge.id() || '';
+  if (!badge.data('edgeId')) for (const sfx of suffixes) id = id.replace(sfx, '');
+  return id;
+}
+
+// One function per badge kind: where that badge belongs, given its host.
+function placeNodeNote(cy, badge, hostId) {
+  const parent = getById(cy, hostId);
+  if (parent) setPos(badge, parent.position()); // centered on host entry-parent
+}
+function placeNodeUnseen(cy, badge, hostId) {
+  const parent = getById(cy, hostId);
+  if (parent) setPos(badge, topRightCornerPos(parent)); // top-right corner
+}
+function placeEdgeNote(cy, badge, edgeId) {
+  const edgeEle = getById(cy, edgeId);
+  if (!edgeEle) return;
+  const mid = edgeMidpointPos(edgeEle); // always from the edge midpoint
+  setPos(badge, { x: mid.x + TOKENS.OVERLAY.edgeCornerOffset.x, y: mid.y + TOKENS.OVERLAY.edgeCornerOffset.y });
+}
+function placeEdgeUnseen(cy, badge, edgeId) {
+  const edgeEle = getById(cy, edgeId);
+  if (!edgeEle) return;
+  // near the note-count badge if present; else from the midpoint
+  const noteBadge = getById(cy, idEdgeNote(edgeId));
+  const p = noteBadge ? noteBadge.position() : edgeMidpointPos(edgeEle);
+  setPos(badge, { x: p.x + TOKENS.OVERLAY.edgeCornerOffset.x, y: p.y + TOKENS.OVERLAY.edgeCornerOffset.y });
+}
+
+/**
+ * Put badges where they belong.
+ * - `refreshPositions(cy)`: every badge.
+ * - `refreshPositions(cy, { nodes })`: only the badges of those entry-parent nodes and of
+ *   their connected edges (issue 42: during a drag nothing else moves).
+ * Positions that would not change are not written.
+ */
+export function refreshPositions(cy, { nodes } = {}) {
   if (!cy || cy.destroyed() || isRefreshing) return;
 
   isRefreshing = true;
@@ -298,63 +342,26 @@ export function refreshPositions(cy) {
   try {
     cy.startBatch();
 
-    // Node NOTE-COUNT badges: center on host entry-parent
-    cy.nodes(`.${CLS.NOTE_NODE}`).forEach((badge) => {
-      const hostId = badge.data('hostId');
-      const parent = getById(cy, hostId);
-      if (!parent) return;
-      badge.position(parent.position());
-    });
-
-    // Node UNSEEN (!) badges: stay at top-right corner
-    cy.nodes(`.${CLS.UNSEEN_NODE}`).forEach((badge) => {
-      const hostId = badge.data('hostId');
-      const parent = getById(cy, hostId);
-      if (!parent) return;
-      badge.position(topRightCornerPos(parent));
-    });
-
-    // Edge badges
-    // Edge NOTE-COUNT badges: always from the edge midpoint (no self-anchoring)
-    cy.nodes(`.${CLS.NOTE_EDGE}`).forEach((badge) => {
-      const edgeId =
-        badge.data('edgeId') ||
-        (badge.id() || '')
-          .replace(/__edgeNoteCount$/,'')    // our id
-          .replace(/__noteCount$/,'');       // legacy
-      const edgeEle = getById(cy, edgeId);
-      if (!edgeEle) return;
-      const mid = edgeMidpointPos(edgeEle);
-      badge.position({
-        x: mid.x + TOKENS.OVERLAY.edgeCornerOffset.x,
-        y: mid.y + TOKENS.OVERLAY.edgeCornerOffset.y
+    if (nodes) {
+      nodes.forEach((n) => {
+        const hostId = n.id();
+        const note = getById(cy, idNodeNote(hostId));
+        if (note) placeNodeNote(cy, note, hostId);
+        const unseen = getById(cy, idNodeUnseen(hostId));
+        if (unseen) placeNodeUnseen(cy, unseen, hostId);
       });
-    });
- 
-    // Edge UNSEEN badges: near the note-count badge if present; else from midpoint
-    cy.nodes(`.${CLS.UNSEEN_EDGE}`).forEach((badge) => {
-      const edgeId =
-        badge.data('edgeId') ||
-        (badge.id() || '')
-          .replace(/__edgeUnseen$/,'')       // our id
-          .replace(/__unseen$/,'');          // legacy
-      const edgeEle = getById(cy, edgeId);
-      if (!edgeEle) return;
-      const noteBadge = getById(cy, idEdgeNote(edgeId));
-      if (noteBadge) {
-        const p = noteBadge.position();
-        badge.position({
-          x: p.x + TOKENS.OVERLAY.edgeCornerOffset.x,
-          y: p.y + TOKENS.OVERLAY.edgeCornerOffset.y
-        });
-      } else {
-        const mid = edgeMidpointPos(edgeEle);
-        badge.position({
-          x: mid.x + TOKENS.OVERLAY.edgeCornerOffset.x,
-          y: mid.y + TOKENS.OVERLAY.edgeCornerOffset.y
-        });
-      }
-    });
+      // Edge note badges before edge unseen badges: an unseen badge is placed from its note badge.
+      const edges = nodes.connectedEdges();
+      edges.forEach((e) => { const b = getById(cy, idEdgeNote(e.id())); if (b) placeEdgeNote(cy, b, e.id()); });
+      edges.forEach((e) => { const b = getById(cy, idEdgeUnseen(e.id())); if (b) placeEdgeUnseen(cy, b, e.id()); });
+    } else {
+      cy.nodes(`.${CLS.NOTE_NODE}`).forEach((badge) => placeNodeNote(cy, badge, badge.data('hostId')));
+      cy.nodes(`.${CLS.UNSEEN_NODE}`).forEach((badge) => placeNodeUnseen(cy, badge, badge.data('hostId')));
+      cy.nodes(`.${CLS.NOTE_EDGE}`).forEach((badge) =>
+        placeEdgeNote(cy, badge, edgeIdOfBadge(badge, /__edgeNoteCount$/, /__noteCount$/)));
+      cy.nodes(`.${CLS.UNSEEN_EDGE}`).forEach((badge) =>
+        placeEdgeUnseen(cy, badge, edgeIdOfBadge(badge, /__edgeUnseen$/, /__unseen$/)));
+    }
 
     cy.endBatch();
   } finally {
@@ -367,14 +374,17 @@ export function refreshPositions(cy) {
 
 /**
  * Keep badges following dragged nodes: at most one refresh per animation frame and per
- * 100 ms. Moved from CytoscapeGraph.jsx. Returns a cleanup function.
+ * 100 ms, covering only the nodes dragged since the last one (issue 42). Moved from
+ * CytoscapeGraph.jsx. Returns a cleanup function.
  */
 export function attachDragBadgeUpdater(cy) {
   let rafId = null;
   let lastUpdateTime = 0;
   const MIN_UPDATE_INTERVAL = 100; // Max 10 updates per second
+  const moved = new Set(); // ids of nodes dragged since the last refresh
 
-  const scheduleUpdate = () => {
+  const scheduleUpdate = (evt) => {
+    if (evt?.target?.id) moved.add(evt.target.id());
     // Check time FIRST — if a RAF is already pending, let it fire rather than
     // cancelling it (the old cancel-before-check pattern lost pending updates).
     const now = performance.now();
@@ -384,8 +394,11 @@ export function attachDragBadgeUpdater(cy) {
     rafId = requestAnimationFrame(() => {
       rafId = null;
       lastUpdateTime = performance.now();
+      const ids = [...moved];
+      moved.clear();
       try {
-        refreshPositions(cy);
+        const nodes = cy.collection(ids.map(id => cy.getElementById(id)).filter(n => n.length));
+        refreshPositions(cy, { nodes });
       } catch (e) {
         console.warn('edge-count update failed:', e);
       }
@@ -397,6 +410,7 @@ export function attachDragBadgeUpdater(cy) {
 
   return () => {
     if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+    moved.clear();
     cy.off('drag', 'node.entry-parent', scheduleUpdate);
     cy.off('dragfree', 'node.entry-parent', scheduleUpdate);
   };
