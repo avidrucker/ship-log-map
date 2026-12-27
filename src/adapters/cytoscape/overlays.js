@@ -290,6 +290,14 @@ export function ensure(cy, model, mode = 'editing') {
 let isRefreshing = false; // Recursion guard
 
 //// Public: refresh positions only ///////////////////////////////////////////////////
+/** Write a badge position only when it changes: each write dirties the badge's bounds and
+ *  texture, and during a drag almost every badge is already in place (issue 42). */
+function setPos(badge, p) {
+  const cur = badge.position();
+  if (cur.x === p.x && cur.y === p.y) return;
+  badge.position({ x: p.x, y: p.y });
+}
+
 export function refreshPositions(cy) {
   if (!cy || cy.destroyed() || isRefreshing) return;
 
@@ -303,7 +311,7 @@ export function refreshPositions(cy) {
       const hostId = badge.data('hostId');
       const parent = getById(cy, hostId);
       if (!parent) return;
-      badge.position(parent.position());
+      setPos(badge, parent.position());
     });
 
     // Node UNSEEN (!) badges: stay at top-right corner
@@ -311,7 +319,7 @@ export function refreshPositions(cy) {
       const hostId = badge.data('hostId');
       const parent = getById(cy, hostId);
       if (!parent) return;
-      badge.position(topRightCornerPos(parent));
+      setPos(badge, topRightCornerPos(parent));
     });
 
     // Edge badges
@@ -325,7 +333,7 @@ export function refreshPositions(cy) {
       const edgeEle = getById(cy, edgeId);
       if (!edgeEle) return;
       const mid = edgeMidpointPos(edgeEle);
-      badge.position({
+      setPos(badge, {
         x: mid.x + TOKENS.OVERLAY.edgeCornerOffset.x,
         y: mid.y + TOKENS.OVERLAY.edgeCornerOffset.y
       });
@@ -343,13 +351,13 @@ export function refreshPositions(cy) {
       const noteBadge = getById(cy, idEdgeNote(edgeId));
       if (noteBadge) {
         const p = noteBadge.position();
-        badge.position({
+        setPos(badge, {
           x: p.x + TOKENS.OVERLAY.edgeCornerOffset.x,
           y: p.y + TOKENS.OVERLAY.edgeCornerOffset.y
         });
       } else {
         const mid = edgeMidpointPos(edgeEle);
-        badge.position({
+        setPos(badge, {
           x: mid.x + TOKENS.OVERLAY.edgeCornerOffset.x,
           y: mid.y + TOKENS.OVERLAY.edgeCornerOffset.y
         });

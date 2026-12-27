@@ -9,13 +9,9 @@
 //     badge reposition and causes compound-layout event cascades.
 //   - detach() must remove exactly those listeners without leaking.
 //
-//  Standalone-badge contract (perf fix):
-//   - Node note-count badges must NOT be created with a compound parent.
-//   - Reason: being a compound child means font-size/text-margin-y CSS transitions
-//     dirty the parent's compound-bounds cache each frame, triggering an extra
-//     renderer repaint every frame during the 300ms resize animation → 2fps.
-//   - As standalone nodes they are manually positioned by refreshPositions()
-//     with RAF-throttled drag tracking, at no extra compound-layout cost.
+//  Compound-child badge contract: node note-count badges ARE compound children of
+//  their entry-parent (see the section below). An earlier version of this header said
+//  the opposite; the code and the tests below have the badge as a compound child.
 
 import { describe, test, expect, beforeEach, jest } from '@jest/globals';
 import { attach, detach, ensure, startNodeResizeAnimation, endNodeResizeAnimation } from './overlays.js';
