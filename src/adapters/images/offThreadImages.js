@@ -10,6 +10,8 @@ import { printDebug } from '../../shared/debug.js';
 
 function defaultCreateWorker() {
   if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap === 'undefined') return null;
+  // Vite needs these worker options to stay static; a Stryker mutant here stops the whole run.
+  // Stryker disable next-line all
   return new Worker(new URL('./imageWorker.js', import.meta.url), { type: 'module' });
 }
 

@@ -19,7 +19,8 @@
     "src/contexts/map/domain/rotation.js",
     "src/adapters/cdn/cdnMapLoader.js",
     "src/adapters/storage/visitedStore.js",
-    "src/adapters/storage/localStorageRepository.js"
+    "src/adapters/storage/localStorageRepository.js",
+    "src/adapters/images/offThreadImages.js"
   ],
   "ignoreStatic": true,
   "concurrency": 2,

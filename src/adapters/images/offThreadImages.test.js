@@ -95,4 +95,42 @@ describe('createImageWorkerClient', () => {
     const c = createImageWorkerClient({ createWorker: () => null, fallbacks: { thumbnail: async () => { throw new Error('bad image'); }, webp: async () => 'x' } });
     await expect(c.thumbnail('A')).rejects.toThrow('bad image');
   });
+
+  test('one worker serves every request (it is created once, not per image)', async () => {
+    const w = fakeWorker(ok);
+    const create = jest.fn(() => w);
+    const c = createImageWorkerClient({ createWorker: create, fallbacks: mainFallbacks() });
+    expect(await c.thumbnail('A')).toBe('worker:thumbnail:A');
+    expect(await c.webp('data:x,1')).toBe('worker:webp:data:x,1');
+    expect(await c.thumbnail('B')).toBe('worker:thumbnail:B');
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  test('no worker support is detected once; later requests go straight to the main thread', async () => {
+    const create = jest.fn(() => null);
+    const c = createImageWorkerClient({ createWorker: create, fallbacks: mainFallbacks() });
+    expect(await c.thumbnail('A')).toBe('main:thumbnail:A');
+    expect(await c.thumbnail('B')).toBe('main:thumbnail:B');
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  test('stray worker messages (unknown id, no data) are ignored; the real reply still resolves', async () => {
+    const w = fakeWorker((msg, w) => {
+      w.onmessage({ data: { id: 9999, ok: true, dataUrl: 'stray' } });
+      w.onmessage({ data: null });
+      ok(msg, w);
+    });
+    const c = createImageWorkerClient({ createWorker: () => w, fallbacks: mainFallbacks() });
+    expect(await c.thumbnail('A')).toBe('worker:thumbnail:A');
+  });
+
+  test('webp: a Blob goes to the worker (not only data URLs)', async () => {
+    const fallbacks = mainFallbacks();
+    const w = fakeWorker((msg, w) => w.onmessage({ data: { id: msg.id, ok: true, dataUrl: 'worker:webp:blob' } }));
+    const c = createImageWorkerClient({ createWorker: () => w, fallbacks });
+    const blob = new Blob(['x'], { type: 'image/png' });
+    expect(await c.webp(blob)).toBe('worker:webp:blob');
+    expect(w.posted[0].args.src).toBe(blob);
+    expect(fallbacks.webp).not.toHaveBeenCalled();
+  });
 });
