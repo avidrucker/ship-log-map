@@ -2,6 +2,7 @@
 // Opening a ?map= link records "last loaded URL" at once, but the map itself is saved to
 // localStorage on a 500 ms debounce. A reload (or crash) inside that window used to bring back
 // the previous map, and the app never fetched the link's map again (the URL already matched).
+// (A real tab crash can't be simulated here: CDP Page.crash closes the whole test context.)
 import { test, expect } from '@playwright/test';
 import { FIXTURE } from './helpers/app.js';
 
@@ -44,17 +45,22 @@ test('reload right after a map link loads: the link\u2019s map is shown again', 
     .toEqual({ before: expect.objectContaining({ url: `${CDN}/m51.json` }), after: WANT, fetches: expect.any(Number) });
 });
 
-test('tab crash right after a map link loads: reopening the link shows its map', async ({ page, context }) => {
+test('when the URL is recorded, its map is already saved (no reload/crash window)', async ({ page }) => {
+  // Record what the saved map holds at the exact moment "last loaded URL" is written.
+  await page.addInitScript(() => {
+    if (window.top !== window) return;
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (k === 'shipLogLastLoadedMapUrl' && v) {
+        const saved = JSON.parse(this.getItem('ship_log_map_v1') || 'null');
+        window.__atUrlWrite = { url: v, savedIds: (saved?.nodes || []).map(n => n.id).sort() };
+      }
+      return set.call(this, k, v);
+    };
+  });
   await serveMap(page);
   await openLink(page);
-  // Crash the renderer: no pagehide/beforeunload/unload events run.
-  const cdp = await context.newCDPSession(page);
-  await cdp.send('Page.crash').catch(() => {});
-  const page2 = await context.newPage();
-  await serveMap(page2);
-  await page2.goto(LINK);
-  await page2.waitForTimeout(3000);
-  expect(await shownIds(page2)).toEqual(WANT);
+  expect(await page.evaluate(() => window.__atUrlWrite)).toEqual({ url: `${CDN}/m51.json`, savedIds: WANT });
 });
 
 test('control: reload after the save has happened shows the link\u2019s map, without a refetch', async ({ page }) => {
@@ -64,13 +70,4 @@ test('control: reload after the save has happened shows the link\u2019s map, wit
   await page.reload();
   await expect.poll(() => shownIds(page), { timeout: 20000 }).toEqual(WANT);
   expect(fetches.n).toBe(1);
-});
-
-test('precondition: right after the map appears, the URL is recorded but the map is not saved yet', async ({ page }) => {
-  await serveMap(page);
-  await openLink(page);
-  // This is the window the fixes must close. If this ever fails, the first two tests above
-  // may pass without exercising the race, so check it whenever they change.
-  expect({ url: await lastLoaded(page), stored: (await storedIds(page)).join(',') === WANT.join(',') })
-    .toEqual({ url: `${CDN}/m51.json`, stored: false });
 });

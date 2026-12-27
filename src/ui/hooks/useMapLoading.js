@@ -7,6 +7,7 @@ import { printDebug } from '../../shared/debug';
 import { loadMapFromCdn } from '../../adapters/cdn/cdnMapLoader';
 import { loadImageWithFallback } from '../../adapters/cdn/imageLoader';
 import { toWebpDataUrl } from '../../adapters/images/offThreadImages.js';
+import { saveToLocal } from '../../adapters/storage/localStorageRepository.js';
 
 import { decideLoadedMode, planBackground } from '../../contexts/map/application/prepareLoadedMap.js';
 /**
@@ -125,6 +126,7 @@ export function useMapLoading({
             }
             
             // Handle background image loading
+            let savedBgImage = loadedData.bgImage;
             if (typeof loadedData.bgImage === 'object' && loadedData.bgImage !== null) {
               const plan = planBackground('url', loadedData.bgImage);
               let bgImageToSet = plan.kind === 'set' ? plan.bgImage : null;
@@ -147,6 +149,7 @@ export function useMapLoading({
                 }
               }
               setBgImage(bgImageToSet);
+              savedBgImage = bgImageToSet;
               dispatchAppState({ type: ACTION_TYPES.SET_BG_IMAGE, payload: { bgImage: bgImageToSet } });
             } else {
               printDebug('useMapLoading: No background image URL provided, skipping load.');
@@ -165,6 +168,11 @@ export function useMapLoading({
             clearCytoscapeSelections();
             dispatchAppState({ type: ACTION_TYPES.CLEAR_ALL_SELECTIONS });
             clearUndoState();
+
+            // Issue 51: save the loaded map now, before recording its URL. The autosave is
+            // debounced, and a recorded URL makes the next page load skip the fetch and restore
+            // from storage, so the map must already be there (a reload or crash can come at once).
+            saveToLocal({ ...loadedDataWithMode, bgImage: savedBgImage });
 
             // Track the loaded map URL
             dispatchAppState({ type: ACTION_TYPES.SET_LAST_LOADED_MAP_URL, payload: { url: normalizedMapUrl } });
