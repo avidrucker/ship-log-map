@@ -254,11 +254,21 @@ export function wireEvents(cy, callbacks, mode = 'editing') {
   }
   container.addEventListener('touchmove', debouncedTouchMoveHandler, { passive: true });
 
-  // add pointer styles to nodes and edges
-  on('mouseover', 'node.entry-parent, edge', (evt) => { evt.cy.container().style.cursor = 'pointer'; });
-  on('mouseout', 'node.entry-parent, edge', (evt) => { evt.cy.container().style.cursor = 'default'; });
+  // Pointer cursor over nodes and edges. Written on the container's PARENT, not on the
+  // container: Cytoscape watches its container's attributes and resizes + fully redraws on
+  // every change (issue 63). The canvases inherit `cursor`. Only written when it changes.
+  const cursorHost = container.parentElement;
+  let cursorNow = null;
+  const setCursor = (value) => {
+    if (!cursorHost || cursorNow === value) return;
+    cursorNow = value;
+    cursorHost.style.cursor = value;
+  };
+  on('mouseover', 'node.entry-parent, edge', () => setCursor('pointer'));
+  on('mouseout', 'node.entry-parent, edge', () => setCursor(''));
 
   return () => {
+    setCursor('');
     printDebug('🧹 [cyAdapter] Removing event listeners');
     registered.forEach(args => cy.off(...args));
     registered.length = 0;
