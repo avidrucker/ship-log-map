@@ -62,13 +62,23 @@ function compute() {
   });
 }
 
+// Coverage runs (Istanbul) rewrite function source with counters such as `cov_abc().s[1]++`,
+// so recorded function sources can't match the golden file there. In that case only the
+// function bodies are masked (on both sides); every other value is still compared.
+// Normal runs (and CI) compare function sources in full.
+const INSTRUMENTED = /\bcov_\w+\(\)/;
+const maskFns = (v) => JSON.parse(JSON.stringify(v), (_k, x) => (typeof x === 'string' && x.startsWith('[fn] ') ? '[fn]' : x));
+
 test('pure module outputs match the golden file', () => {
-  const actual = compute();
+  let actual = compute();
+  const instrumented = INSTRUMENTED.test(JSON.stringify(actual));
   if (process.env.UPDATE_GOLDEN) {
+    if (instrumented) throw new Error('UPDATE_GOLDEN under coverage would save instrumented source; run without --coverage');
     fs.mkdirSync(path.dirname(GOLDEN), { recursive: true });
     fs.writeFileSync(GOLDEN, JSON.stringify(actual, null, 2) + '\n');
   }
-  const golden = JSON.parse(fs.readFileSync(GOLDEN, 'utf8'));
+  let golden = JSON.parse(fs.readFileSync(GOLDEN, 'utf8'));
+  if (instrumented) { actual = maskFns(actual); golden = maskFns(golden); }
   for (const key of Object.keys(golden)) {
     expect({ [key]: actual[key] }).toEqual({ [key]: golden[key] }); // per-key for readable diffs
   }

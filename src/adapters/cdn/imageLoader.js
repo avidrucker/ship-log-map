@@ -305,17 +305,6 @@ export async function loadImageWithFallback(imagePath, mapName = '', cdnBaseUrlO
   }
 }
 
-// Preload list of nodes (only those with non-data imageUrl strings)
-export async function preloadNodeImages(nodes, mapName = '', cdnBaseUrlOverride = undefined) {
-  const tasks = nodes
-    .filter(n => n.imageUrl && typeof n.imageUrl === 'string' && !n.imageUrl.startsWith('data:') && n.imageUrl !== 'unspecified')
-    .map(n => loadImageWithFallback(n.imageUrl, mapName, cdnBaseUrlOverride)
-      .then(url => ({ id: n.id, url }))
-      .catch(() => null));
-  const results = await Promise.all(tasks);
-  return results.filter(Boolean);
-}
-
 export function clearAllImageCaches() {
   imageCache.clear();
   try { localStorage.removeItem('shipLogGrayscaleCache'); } catch {

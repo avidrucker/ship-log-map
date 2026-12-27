@@ -1,3 +1,4 @@
+/* global process */
 // e2e/perf.spec.js
 // Browser performance measurements using the GYG (Gaia Yoga Graph) dataset.
 // Requires the Vite dev server running (playwright.config.js starts it).
@@ -8,6 +9,17 @@
 // Hard assertions are correctness-only: graph loaded, modal opened, etc.
 
 import { test, expect } from '@playwright/test';
+import fs from 'node:fs';
+import path from 'node:path';
+
+// The map the URLs below request, and the site that serves it.
+const SITE = 'https://avidrucker.github.io';
+const MAP_URL = `${SITE}/img-test-1/Gaia%20Yoga/gaia_yoga.json`;
+// Optional: serve SITE/img-test-1/** from a local copy of the img-test-1 folder instead of the
+// network (same layout as scripts/perf/frame-report.mjs --data). Example:
+//   PERF_MAP_DIR=/path/to/img-test-1 pnpm e2e:perf
+const LOCAL_DIR = process.env.PERF_MAP_DIR ? path.resolve(process.env.PERF_MAP_DIR) : null;
+const MIME = { '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
 
 const GYG_URL =
   'http://localhost:5173/ship-log-map/' +
@@ -23,10 +35,66 @@ const GYG_PLAY_URL =
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-async function loadGYG(page) {
-  await page.goto(GYG_URL);
-  // Cytoscape renders into a canvas element; wait for it to appear
-  await page.waitForSelector('canvas', { timeout: 30000 });
+async function serveLocalCopy(page) {
+  if (!LOCAL_DIR) return;
+  await page.route(`${SITE}/img-test-1/**`, (route) => {
+    const rel = decodeURIComponent(new URL(route.request().url()).pathname).replace(/^\/img-test-1\//, '');
+    const f = path.join(LOCAL_DIR, rel);
+    if (!f.startsWith(LOCAL_DIR) || !fs.existsSync(f)) return route.fulfill({ status: 404, body: '' });
+    return route.fulfill({ status: 200, body: fs.readFileSync(f),
+      headers: { 'content-type': MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', 'access-control-allow-origin': '*' } });
+  });
+}
+
+// Opens `url` and waits until Cytoscape shows exactly the nodes of the map the browser received.
+// The app falls back to its saved or default map when the ?map= request fails, so "a canvas
+// appeared" does not prove the requested map loaded; without this, every measurement below
+// could silently be of the 1-node default map.
+//
+// `knownIds`: for a repeat visit of the same ?map= URL. The app does not fetch the map again
+// then (its saved lastLoadedMapUrl matches, so it restores the map from localStorage), so wait
+// for the ids already learned instead of for a network response.
+async function openRequestedMap(page, url, knownIds = null) {
+  if (knownIds) {
+    await page.goto(url);
+    await waitForExactIds(page, knownIds);
+    return knownIds;
+  }
+  await serveLocalCopy(page);
+  const isMap = (r) => r.url() === MAP_URL;
+  const got = Promise.race([
+    page.waitForResponse(isMap, { timeout: 30000 }).then(r => ({ r })),
+    page.waitForEvent('requestfailed', { predicate: isMap, timeout: 30000 }).then(r => ({ failed: r.failure()?.errorText || 'failed' })),
+  ]);
+  await page.goto(url);
+  const { r, failed } = await got;
+  if (failed || !r.ok()) {
+    throw new Error(`requested map not loaded (${failed || `HTTP ${r.status()}`}): ${MAP_URL}` +
+      (LOCAL_DIR ? '' : ' (set PERF_MAP_DIR to use a local copy)'));
+  }
+  const want = (await r.json()).nodes.map(n => n.id).sort();
+  await waitForExactIds(page, want);
+  // The map is saved to localStorage on a debounce; a reload before that save shows the
+  // default map and does not refetch (issue 51). Wait for the save so repeat visits are stable.
+  await page.waitForFunction((want) => {
+    const s = JSON.parse(localStorage.getItem('ship_log_map_v1') || 'null');
+    const ids = s?.nodes?.map(n => n.id).sort() || [];
+    return ids.length === want.length && ids.every((id, i) => id === want[i]);
+  }, want, { timeout: 10000 });
+  return want;
+}
+
+async function waitForExactIds(page, want) {
+  await page.waitForFunction((want) => {
+    const cy = document.getElementById('cy')?._cy;
+    if (!cy || cy.destroyed()) return false;
+    const ids = cy.nodes('.entry-parent').filter(n => !n.data('__warmup')).map(n => n.id()).sort();
+    return ids.length === want.length && ids.every((id, i) => id === want[i]);
+  }, want, { timeout: 30000 });
+}
+
+async function loadGYG(page, knownIds = null) {
+  return openRequestedMap(page, GYG_URL, knownIds);
 }
 
 // ---------------------------------------------------------------------------
@@ -41,6 +109,7 @@ test('initial graph load time (navigation → canvas visible)', async ({ page })
 
   const canvas = await page.$('canvas');
   expect(canvas).not.toBeNull();
+  expect(await page.evaluate(() => document.getElementById('cy')._cy.nodes('.entry-parent').length)).toBeGreaterThan(1);
 });
 
 // ---------------------------------------------------------------------------
@@ -178,8 +247,7 @@ test('search bar keystroke → suggestions latency', async ({ page }) => {
 // ---------------------------------------------------------------------------
 test('node click → modal open latency', async ({ page }) => {
   // Load in playing mode (no canedit=true): node clicks trigger the note viewer modal.
-  await page.goto(GYG_PLAY_URL);
-  await page.waitForSelector('canvas', { timeout: 30000 });
+  await openRequestedMap(page, GYG_PLAY_URL);
 
   // Poll until Cytoscape has loaded nodes from the CDN (up to 10s).
   // Poll until a node is within the visible viewport (fit animation must complete).
@@ -239,16 +307,22 @@ test('JS heap footprint and no leak across 3 GYG loads', async ({ page }) => {
   const client = await page.context().newCDPSession(page);
   await client.send('HeapProfiler.enable');
 
+  // Count network fetches of the map: only the first visit fetches it (see openRequestedMap).
+  let mapFetches = 0;
+  page.on('request', (r) => { if (r.url() === MAP_URL) mapFetches++; });
+
   // Warm-up load — let JIT and caches settle
-  await loadGYG(page);
+  const ids = await loadGYG(page);
   await client.send('HeapProfiler.collectGarbage');
   const { usedSize: before } = await client.send('Runtime.getHeapUsage');
   console.log(`[e2e-perf] Heap after warm-up load: ${(before / 1024 / 1024).toFixed(1)} MB`);
 
-  // 3 additional loads
+    // These are page reloads of the same URL: the map comes back from localStorage, not the network.
   for (let i = 0; i < 3; i++) {
-    await loadGYG(page);
+    await loadGYG(page, ids);
   }
+  console.log(`[e2e-perf] Map network fetches over 4 visits: ${mapFetches}`);
+  expect(mapFetches).toBe(1);
   await client.send('HeapProfiler.collectGarbage');
   const { usedSize: after } = await client.send('Runtime.getHeapUsage');
   const growthMB = (after - before) / 1024 / 1024;

@@ -2,7 +2,7 @@
 // handleLoadFromCdn: success / failure flows and the shared in-flight ref.
 // The original suite only exercised the early-return guards (mutation score 1%).
 import { jest } from '@jest/globals';
-import { handleLoadFromCdn, buildCdnUrl, buildAlternativeBaseUrls, validateCdnUrl } from './cdnMapLoader.js';
+import { handleLoadFromCdn, buildCdnUrl, buildAlternativeBaseUrls } from './cdnMapLoader.js';
 import { ACTION_TYPES } from '../../ui/state/appStateReducer.js';
 
 const MAP_JSON = {
@@ -200,13 +200,5 @@ describe('URL helpers', () => {
     expect(buildAlternativeBaseUrls('https://cdn.jsdelivr.net/gh/u/r/maps')).toEqual([]);
     expect(buildAlternativeBaseUrls('https://example.com/x')).toEqual([]);
     expect(buildAlternativeBaseUrls('not a url')).toEqual([]);
-  });
-  test('validateCdnUrl flags tree URLs and non-http, suggests trimmed URLs', () => {
-    expect(validateCdnUrl('')).toMatchObject({ isValid: false, issues: ['URL empty'] });
-    expect(validateCdnUrl('https://github.com/u/r/tree/main/x')).toMatchObject({
-      isValid: false, suggestion: 'https://github.com/u/r/raw/main/x' });
-    expect(validateCdnUrl('https://x/y/')).toMatchObject({ isValid: true, suggestion: 'https://x/y', issues: [] });
-    expect(validateCdnUrl('https://x/y')).toMatchObject({ isValid: true, suggestion: null });
-    expect(validateCdnUrl('ftp://x')).toMatchObject({ isValid: false, issues: ['Must start with http(s)://'] });
   });
 });

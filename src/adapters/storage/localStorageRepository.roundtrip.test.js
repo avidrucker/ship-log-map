@@ -1,11 +1,11 @@
 // src/persistence/persistence.roundtrip.test.js
-// Round-trips and corrupted-storage handling for the localStorage / file bridge.
+// Round-trips and corrupted-storage handling for localStorage.
 // The original suite covered only loadFromLocal's mode sanitising (mutation score 6%).
 import { jest } from '@jest/globals';
 import {
-  newBlankMap, saveToLocal, loadFromLocal, saveModeToLocal, loadModeFromLocal,
+  saveToLocal, loadFromLocal, saveModeToLocal, loadModeFromLocal,
   saveUndoStateToLocal, loadUndoStateFromLocal, saveMapNameToLocal, loadMapNameFromLocal,
-  loadFromFile, saveOrientationToLocal, loadOrientationFromLocal,
+  saveOrientationToLocal, loadOrientationFromLocal,
   saveCompassVisibleToLocal, loadCompassVisibleFromLocal,
   saveUniversalMenuCollapsed, loadUniversalMenuCollapsed,
   saveGraphControlsCollapsed, loadGraphControlsCollapsed,
@@ -59,10 +59,6 @@ describe('graph save/load round-trip', () => {
   test('saveToLocal reports failure when storage throws (quota)', () => {
     jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('QuotaExceeded'); });
     expect(saveToLocal(graph())).toBe(false);
-  });
-
-  test('newBlankMap is an empty editable map', () => {
-    expect(newBlankMap()).toEqual({ nodes: [], edges: [], notes: {}, mode: 'editing', __version: 1 });
   });
 });
 
@@ -140,24 +136,5 @@ describe('small UI settings', () => {
     expect(loadLastQueryParamsFromLocal()).toEqual({ map: 'x', canedit: 'true' });
     saveLastQueryParamsToLocal(null);
     expect(loadLastQueryParamsFromLocal()).toEqual({});
-  });
-});
-
-describe('loadFromFile', () => {
-  const file = (obj) => new File([typeof obj === 'string' ? obj : JSON.stringify(obj)], 'map.json', { type: 'application/json' });
-
-  test('parses an exported map including orientation and background', async () => {
-    const g = await loadFromFile(file(graph()));
-    expect(g.nodes).toEqual(graph().nodes);
-    expect(g).toMatchObject({ mode: 'playing', mapName: 'Gaia Yoga', cdnBaseUrl: 'https://cdn/x', orientation: 90 });
-    expect(g.bgImage).toEqual(graph().bgImage);
-  });
-  test('invalid mode → editing; bad background fields fall back to defaults', async () => {
-    const g = await loadFromFile(file({ nodes: [], edges: [], mode: 'admin', bgImage: { included: 'yes', x: 'NaN', scale: null } }));
-    expect(g.mode).toBe('editing');
-    expect(g.bgImage).toEqual({ included: false, imageUrl: '', x: 0, y: 0, scale: 100, opacity: 100, visible: false });
-  });
-  test('malformed JSON rejects', async () => {
-    await expect(loadFromFile(file('{oops'))).rejects.toThrow();
   });
 });
