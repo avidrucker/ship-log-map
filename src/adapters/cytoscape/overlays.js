@@ -363,6 +363,45 @@ export function refreshPositions(cy) {
   }
 }
 
+//// Public: drag-time badge updater ///////////////////////////////////////////////////
+
+/**
+ * Keep badges following dragged nodes: at most one refresh per animation frame and per
+ * 100 ms. Moved from CytoscapeGraph.jsx. Returns a cleanup function.
+ */
+export function attachDragBadgeUpdater(cy) {
+  let rafId = null;
+  let lastUpdateTime = 0;
+  const MIN_UPDATE_INTERVAL = 100; // Max 10 updates per second
+
+  const scheduleUpdate = () => {
+    // Check time FIRST — if a RAF is already pending, let it fire rather than
+    // cancelling it (the old cancel-before-check pattern lost pending updates).
+    const now = performance.now();
+    if (now - lastUpdateTime < MIN_UPDATE_INTERVAL) return; // too soon
+    if (rafId !== null) return;                             // already scheduled
+
+    rafId = requestAnimationFrame(() => {
+      rafId = null;
+      lastUpdateTime = performance.now();
+      try {
+        refreshPositions(cy);
+      } catch (e) {
+        console.warn('edge-count update failed:', e);
+      }
+    });
+  };
+
+  cy.on('drag', 'node.entry-parent', scheduleUpdate);
+  cy.on('dragfree', 'node.entry-parent', scheduleUpdate);
+
+  return () => {
+    if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+    cy.off('drag', 'node.entry-parent', scheduleUpdate);
+    cy.off('dragfree', 'node.entry-parent', scheduleUpdate);
+  };
+}
+
 //// Public: attach/detach geometry listeners /////////////////////////////////////////
 
 /**
