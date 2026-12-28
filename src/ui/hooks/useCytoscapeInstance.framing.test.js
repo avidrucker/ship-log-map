@@ -41,8 +41,7 @@ function makeCy({ zoom = 1, width = W, height = H } = {}) {
   return cy;
 }
 
-async function frame(ids, options = {}, cyOptions = {}) {
-  const cy = makeCy(cyOptions);
+async function frame(ids, options = {}, cyOptions = {}, cy = makeCy(cyOptions)) {
   const { result } = renderHook(() => useCytoscapeInstance());
   act(() => result.current.setCytoscapeInstance(cy));
   let ok;
@@ -85,5 +84,22 @@ describe('fitToSelection framing (characterization, issue 66)', () => {
     ['empty id list', []],
   ])('%s: returns false and leaves the camera alone', async (_name, ids) => {
     expect(await frame(ids)).toEqual({ ok: false, zoom: 1, pan: { x: 0, y: 0 } });
+  });
+
+  // Side effect of the current code (issue 68 asks whether it is wanted): framing one
+  // edge writes the edge's box center into the object edge.position() returns.
+  test("framing one edge writes the box center into the edge's position()", async () => {
+    const cy = makeCy();
+    const edge = cy.getElementById('short');
+    const bb = edge.boundingBox();
+    expect(edge.position()).toEqual({ x: 0, y: 0 });
+    await frame(['short'], {}, {}, cy);
+    expect(edge.position()).toEqual({ x: bb.x1 + bb.w / 2, y: bb.y1 + bb.h / 2 });
+  });
+
+  test("framing one node leaves its position() unchanged", async () => {
+    const cy = makeCy();
+    await frame(['reg'], {}, {}, cy);
+    expect(cy.getElementById('reg').position()).toEqual({ x: 100, y: 200 });
   });
 });
