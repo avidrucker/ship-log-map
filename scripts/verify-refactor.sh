@@ -13,4 +13,5 @@ step "unit tests (vitest)";       pnpm exec vitest run 2>&1 | grep -E "Test File
 step "golden file unchanged";     git diff --exit-code --stat -- test-support/golden/ && echo "golden: unchanged"
 step "production build";          pnpm exec vite build --base=/ship-log-map/ --outDir /tmp/verify-dist --logLevel error && echo "build: ok"
 step "architecture rules";        node scripts/check-architecture.mjs
+step "pnpm only";                 node scripts/check-no-npm.mjs
 step "e2e (smoke, churn, regression)"; pnpm --silent e2e:ci 2>&1 | grep -E "passed|failed|flaky"

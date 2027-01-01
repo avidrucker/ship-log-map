@@ -33,6 +33,9 @@ jobs:
       - name: Architecture rules (domain stays framework-free)
         run: node scripts/check-architecture.mjs
 
+      - name: pnpm only (package-manager guard, issue 72)
+        run: node scripts/check-no-npm.mjs
+
       - name: Unit tests
         run: pnpm test
 
