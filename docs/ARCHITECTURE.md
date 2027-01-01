@@ -30,7 +30,7 @@ Ship Log Map uses a **hexagonal** layout (ports and adapters) organised by
 | **exploration** | playing mode: what the reader has seen | `visitedLookup.js` |
 | **search** | hashtags and query parsing | `hashtags.js` |
 | **background** | underlay image placement | `bgTransform.js` |
-| camera | zoom, pan, orientation | none yet: logic still lives in `ui/hooks/useCamera.js` |
+| **camera** | zoom, pan, orientation | `framing.js` (zoom and pan that frame a node, edge or group in half the view). Debounced viewport commits stay in `ui/hooks/useCamera.js`; orientation helpers are still in `contexts/map/domain` |
 
 ## Adapters (`src/adapters/`)
 

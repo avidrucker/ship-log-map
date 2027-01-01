@@ -25,6 +25,7 @@ import { printDebug } from '../../shared/debug.js';
  */
 
 import { useRef, useCallback, useState } from 'react';
+import { usesCloseFraming, frameSubject } from '../../contexts/camera/domain/framing.js';
 
 /**
  * Custom hook to manage Cytoscape instance with performance optimizations
@@ -192,105 +193,32 @@ export function useCytoscapeInstance() {
       const elements = cy.elements().filter(el => elementIds.includes(el.id()));
       if (elements.length === 0) return Promise.resolve(false);
 
-      const containerWidth = cy.width();
-      const containerHeight = cy.height();
-
-      // Calculate target viewport dimensions (top half or bottom half)
-      const targetHeight = containerHeight / 2;
-      const targetY = targetHalf === 'top' ? 0 : containerHeight / 2;
-      const targetCenterX = containerWidth / 2;
-      const targetCenterY = targetY + (targetHeight / 2);
-
-      let targetZoom, targetPan;
-
-      if (zoomLevel === 'close' && elements.length === 1) {
-        // For single element: zoom in close so it takes up most of the target area
+      // The framing math lives in contexts/camera/domain (issue 66); this reads the
+      // numbers it needs from Cytoscape.
+      let subject;
+      if (usesCloseFraming(zoomLevel, elements.length)) {
         const element = elements[0];
-        const isNode = element.isNode();
-        
-        // Get element position
-        const elementPos = element.position();
-        
-        // For nodes, adjust zoom based on node size
-        // For edges, use the midpoint and a slightly lower zoom
-        if (isNode) {
-          // Get the node size from its data
-          const nodeSize = element.data('size') || 'regular';
-          
-          // Base node size in pixels at zoom 1 (approximate)
-          let baseNodeSize;
-          let zoomMultiplier;
-          
-          switch (nodeSize) {
-            case 'half':
-              baseNodeSize = 120; // Half-size nodes are smaller
-              zoomMultiplier = 0.7; // Reduce zoom for half nodes (was too much at 0.25)
-              break;
-            case 'regular':
-              baseNodeSize = 175; // Regular size
-              zoomMultiplier = 0.7; // Perfect zoom level for regular nodes
-              break;
-            case 'double':
-              baseNodeSize = 340; // Double-size nodes are larger
-              zoomMultiplier = 0.7; // Further reduced zoom for double nodes (was still too much at 0.07)
-              break;
-            default:
-              baseNodeSize = 175;
-              zoomMultiplier = 0.7;
-              break;
-          }
-          
-          // Calculate desired size to fit nicely in the target area
-          const desiredNodeSize = Math.min(targetHeight * zoomMultiplier, containerWidth * zoomMultiplier);
-          targetZoom = desiredNodeSize / baseNodeSize;
-        } else {
-          // For edges, zoom to show the edge prominently
-          const bb = element.boundingBox();
-          const elementWidth = Math.max(bb.w, 100); // Minimum width for edge visibility
-          const elementHeight = Math.max(bb.h, 100); // Minimum height for edge visibility
-          
-          const availableWidth = containerWidth - (2 * padding);
-          const availableHeight = targetHeight - (2 * padding);
-          
-          const zoomX = availableWidth / elementWidth;
-          const zoomY = availableHeight / elementHeight;
-          targetZoom = Math.min(zoomX, zoomY, 3.0); // Cap at 3x zoom for edges
-          
-          // Use edge center
-          const edgeCenter = {
-            x: bb.x1 + (bb.w / 2),
-            y: bb.y1 + (bb.h / 2)
-          };
-          elementPos.x = edgeCenter.x;
-          elementPos.y = edgeCenter.y;
-        }
-
-        // Calculate pan to center the element in the target area
-        targetPan = {
-          x: targetCenterX - (elementPos.x * targetZoom),
-          y: targetCenterY - (elementPos.y * targetZoom)
-        };
-
+        subject = element.isNode()
+          ? { node: { position: element.position(), size: element.data('size') } }
+          : { edge: element.boundingBox() };
       } else {
-        // Original logic for fitting multiple elements or when zoomLevel is 'fit'
-        const bb = elements.boundingBox();
-        const elementWidth = bb.w;
-        const elementHeight = bb.h;
-        const availableWidth = containerWidth - (2 * padding);
-        const availableHeight = targetHeight - (2 * padding);
+        subject = { group: elements.boundingBox() };
+      }
 
-        const zoomX = availableWidth / elementWidth;
-        const zoomY = availableHeight / elementHeight;
-        targetZoom = Math.min(zoomX, zoomY) * cy.zoom();
+      const { zoom: targetZoom, pan: targetPan } = frameSubject({
+        container: { width: cy.width(), height: cy.height() },
+        subject,
+        currentZoom: cy.zoom(),
+        padding,
+        targetHalf,
+      });
 
-        // Calculate pan to center elements in target area
-        const elementCenterX = bb.x1 + (elementWidth / 2);
-        const elementCenterY = bb.y1 + (elementHeight / 2);
-
-        targetPan = {
-          x: targetCenterX - (elementCenterX * targetZoom),
-          y: targetCenterY - (elementCenterY * targetZoom)
-        };
+      // Kept from the previous code (issue 68 asks whether it is wanted): framing one
+      // edge writes the box center into the object Cytoscape's edge.position() returns.
+      if (subject.edge) {
+        const elementPos = elements[0].position();
+        elementPos.x = subject.edge.x1 + (subject.edge.w / 2);
+        elementPos.y = subject.edge.y1 + (subject.edge.h / 2);
       }
 
       // Apply the transformation
