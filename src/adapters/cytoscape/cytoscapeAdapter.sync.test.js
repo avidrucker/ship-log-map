@@ -7,6 +7,7 @@ import { describe, test, expect } from '@jest/globals';
 import cytoscape from 'cytoscape';
 import { buildElementsFromDomain, syncElements, updateOverlays } from './cytoscapeAdapter.js';
 import { TEST_ICON_SVG } from '../../shared/testAssets.js';
+import { WARMUP_ID } from './resizeWarmup.js';
 
 function makeGraph() {
   return {
@@ -62,6 +63,44 @@ describe('syncElements structural diff ignores overlay badges', () => {
     const cy = mount(g, { A: ['n1'], A__B: ['e1'] }, 'playing');
     expect(cy.nodes('.unseen, .edge-unseen').length).toBe(2); // precondition
     expect(removedOnNoopSync(cy, g, 'playing')).toEqual([]);
+  });
+});
+
+// Since PR 46 (incremental sync, issue 41) the structural path keeps unchanged elements, so
+// "removes nothing" above passes even if badges are counted as structure. What the structural
+// path still does is drop the practice-resize copy (resizeWarmup.js), which ends the warm-up
+// and brings back the first-resize stall. So the copy must survive a no-op sync while badges
+// exist (audit issue 71, PR 5).
+describe('no-op sync with badges keeps the practice-resize copy', () => {
+  function addWarmupCopy(cy) {
+    cy.add([
+      { group: 'nodes', data: { id: WARMUP_ID, __warmup: true }, position: { x: 0, y: 0 }, classes: 'entry-parent' },
+      { group: 'nodes', data: { id: `${WARMUP_ID}__entry`, parent: WARMUP_ID, __warmup: true }, position: { x: 0, y: 0 }, classes: 'entry' },
+    ]);
+  }
+  const warmupIds = (cy) => cy.elements().filter(el => el.data('__warmup')).map(el => el.id()).sort();
+
+  test.each([
+    ['no badges (control)', {}, 'editing'],
+    ['node note-count badge', { A: ['n1'] }, 'editing'],
+    ['edge note-count badge', { A__B: ['e1'] }, 'editing'],
+    ['unseen badges (playing mode)', { A: ['n1'], A__B: ['e1'] }, 'playing'],
+  ])('%s', (_name, notes, mode) => {
+    const g = makeGraph();
+    const cy = mount(g, notes, mode);
+    addWarmupCopy(cy);
+    expect(warmupIds(cy)).toEqual([WARMUP_ID, `${WARMUP_ID}__entry`].sort());
+    syncElements(cy, g, { mode });
+    expect(warmupIds(cy)).toEqual([WARMUP_ID, `${WARMUP_ID}__entry`].sort());
+  });
+
+  test('control: a real structural change (a node added) does drop the copy', () => {
+    const g = makeGraph();
+    const cy = mount(g, {}, 'editing');
+    addWarmupCopy(cy);
+    const g2 = { ...g, nodes: [...g.nodes, { id: 'C', title: 'C', x: 600, y: 0, size: 'regular', color: 'gray', imageUrl: TEST_ICON_SVG }] };
+    syncElements(cy, g2, { mode: 'editing' });
+    expect(warmupIds(cy)).toEqual([]);
   });
 });
 
