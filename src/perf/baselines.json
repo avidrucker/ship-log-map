@@ -1,5 +1,5 @@
 {
-  "_note": "Baseline captured before optimizations (Opt-A, Opt-B, Opt-C). Re-run `npm run perf` after each opt to compare.",
+  "_note": "Baseline captured before optimizations (Opt-A, Opt-B, Opt-C). Re-run `pnpm perf` after each opt to compare.",
   "buildIndex_10n":      { "p50_ms": 0.153 },
   "buildIndex_50n":      { "p50_ms": 0.838 },
   "buildIndex_100n":     { "p50_ms": 1.185 },

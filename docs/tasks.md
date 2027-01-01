@@ -93,4 +93,4 @@ grep -rn "useCollapseToggles\|useModalState" src/
 
 ### Verification
 
-Run `npm test` and `npm run lint` after. No behavior should change — this is pure structural cleanup.
+Run `pnpm test` and `pnpm lint` after. No behavior should change — this is pure structural cleanup.
